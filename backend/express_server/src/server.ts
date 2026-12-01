@@ -1,19 +1,32 @@
-import app from './app';
-import { testDBConnection } from './config/db';
-import dotenv from 'dotenv';
+import app from './app.js';
+import { connectDatabase, disconnectDatabase } from './config/database.js';
+import { env } from './config/env.js';
 
-dotenv.config();
-
-const PORT = Number(process.env.PORT) || 5000;
-const IP = process.env.IP || "0.0.0.0";
-
-const startServer = async () => {
-    // Test database connection before launching server
-    await testDBConnection();
-
-    app.listen(PORT, IP, () => {
-        console.log(`🚀 Server KasKita berjalan di port ${PORT} / ${IP}`);
+const startServer = async (): Promise<void> => {
+    await connectDatabase();
+    const server = app.listen(env.port, env.ip, () => {
+        console.log(`KasKita API listening on ${env.ip}:${env.port}`);
     });
+
+    const shutdown = (signal: string): void => {
+        server.close((error) => {
+            if (error) {
+                console.error(`Failed to close HTTP server after ${signal}:`, error);
+                process.exitCode = 1;
+            }
+
+            void disconnectDatabase().catch((disconnectError: unknown) => {
+                console.error('Failed to disconnect Prisma:', disconnectError);
+                process.exitCode = 1;
+            });
+        });
+    };
+
+    process.once('SIGINT', () => shutdown('SIGINT'));
+    process.once('SIGTERM', () => shutdown('SIGTERM'));
 };
 
-startServer();
+void startServer().catch((error: unknown) => {
+    console.error('Failed to start KasKita API:', error);
+    process.exitCode = 1;
+});

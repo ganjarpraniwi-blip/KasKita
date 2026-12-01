@@ -1,29 +1,19 @@
-import { Request, Response, NextFunction } from 'express';
-import jwt from 'jsonwebtoken';
+import type { RequestHandler } from 'express';
 
-export const verifyToken = (req: Request, res: Response, next: NextFunction): void => {
-    const authHeader = req.headers['authorization'];
-    const token = authHeader && authHeader.split(' ')[1]; // Bearer <token>
+import { authService } from '../modules/auth/auth.service.js';
+import { HttpError } from '../utils/http-error.js';
 
-    if (!token) {
-        res.status(401).json({
-            success: false,
-            message: 'Akses ditolak! Token autentikasi tidak ditemukan.'
-        });
-        return;
-    }
-
+export const authenticate: RequestHandler = async (req, _res, next) => {
     try {
-        const secret = process.env.JWT_SECRET || 'default_secret';
-        const decoded = jwt.verify(token, secret) as { id: number; role_id: number; email: string };
-        
-        req.user = decoded; // Attach user info to request
+        const match = /^Bearer\s+(.+)$/i.exec(req.headers.authorization ?? '');
+        const token = match?.[1];
+        if (!token) {
+            throw new HttpError(401, 'Token autentikasi diperlukan.');
+        }
+
+        req.user = await authService.authenticate(token);
         next();
     } catch (error) {
-        res.status(403).json({
-            success: false,
-            message: 'Token tidak valid atau sudah kadaluarsa.'
-        });
-        return;
+        next(error);
     }
 };

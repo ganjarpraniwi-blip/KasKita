@@ -64,7 +64,6 @@ class AuthController extends ChangeNotifier {
     String name,
     String email,
     String password,
-    String role,
     Function(String, bool) onFinished,
   ) async {
     _isLoading = true;
@@ -72,7 +71,7 @@ class AuthController extends ChangeNotifier {
 
     late final Map<String, dynamic> result;
     try {
-      result = await _authService.register(name, email, password, role);
+      result = await _authService.register(name, email, password);
     } finally {
       _isLoading = false;
       notifyListeners();

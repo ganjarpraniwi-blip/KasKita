@@ -1,0 +1,69 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  owner
+  cashier
+}
+
+enum CategoryType {
+  income
+  expense
+}
+
+model User {
+  id           Int           @id @default(autoincrement())
+  name         String        @db.VarChar(120)
+  email        String        @unique @db.VarChar(254)
+  password     String        @db.VarChar(255)
+  role         UserRole      @default(cashier)
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamp(0)
+  transactions Transaction[]
+
+  @@map("users")
+}
+
+model Category {
+  id           Int           @id @default(autoincrement())
+  name         String        @db.VarChar(120)
+  type         CategoryType
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamp(0)
+  transactions Transaction[]
+
+  @@map("categories")
+}
+
+model Transaction {
+  id              Int       @id @default(autoincrement())
+  userId          Int       @map("user_id")
+  categoryId      Int       @map("category_id")
+  amount          Decimal   @db.Decimal(15, 2)
+  description     String?   @db.Text
+  transactionDate DateTime  @default(now()) @map("transaction_date") @db.Timestamp(0)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamp(0)
+  user            User      @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  category        Category  @relation(fields: [categoryId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  receipts        Receipt[]
+
+  @@index([userId, createdAt])
+  @@index([categoryId])
+  @@map("transactions")
+}
+
+model Receipt {
+  id            Int         @id @default(autoincrement())
+  transactionId Int         @map("transaction_id")
+  fileUrl       String      @map("file_url") @db.VarChar(2048)
+  publicId      String?     @map("public_id") @db.VarChar(255)
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamp(0)
+  transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([transactionId])
+  @@map("receipts")
+}

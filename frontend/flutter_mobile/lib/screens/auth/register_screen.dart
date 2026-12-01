@@ -18,9 +18,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
-  // Default role, bisa diubah jika ingin menggunakan dropdown
-  String _selectedRole = 'owner';
-
   @override
   void dispose() {
     _nameController.dispose();
@@ -40,7 +37,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
         _nameController.text.trim(),
         _emailController.text.trim(),
         _passwordController.text.trim(),
-        _selectedRole,
         (message, succeeded) {
           if (!succeeded) {
             ScaffoldMessenger.of(context).showSnackBar(
@@ -139,37 +135,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     icon: Icons.lock,
                     isPassword: true,
                     validator: (value) {
-                      if (value == null || value.length < 6) {
-                        return 'Password minimal 6 karakter';
+                      if (value == null || value.length < 8) {
+                        return 'Password minimal 8 karakter';
                       }
                       return null;
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  // Dropdown untuk memilih Role (Owner / Cashier)
-                  DropdownButtonFormField<String>(
-                    initialValue: _selectedRole,
-                    decoration: InputDecoration(
-                      labelText: 'Peran (Role)',
-                      prefixIcon: const Icon(Icons.badge, color: Colors.blue),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                    items: const [
-                      DropdownMenuItem(
-                        value: 'owner',
-                        child: Text('Owner (Pemilik)'),
-                      ),
-                      DropdownMenuItem(
-                        value: 'cashier',
-                        child: Text('Cashier (Kasir)'),
-                      ),
-                    ],
-                    onChanged: (value) {
-                      if (value != null) {
-                        setState(() => _selectedRole = value);
-                      }
                     },
                   ),
                   const SizedBox(height: 24),

@@ -9,11 +9,10 @@ class AuthService {
 
   Future<Map<String, dynamic>> login(String email, String password) async {
     try {
-      final response = await _apiClient.postJson(
-        'auth/login',
-        {'email': email, 'password': password},
-        authenticated: false,
-      );
+      final response = await _apiClient.postJson('auth/login', {
+        'email': email,
+        'password': password,
+      }, authenticated: false);
 
       final data = jsonDecode(response.body);
 
@@ -36,19 +35,13 @@ class AuthService {
     String name,
     String email,
     String password,
-    String role,
   ) async {
     try {
-      final response = await _apiClient.postJson(
-        'auth/register',
-        {
-          'name': name,
-          'email': email,
-          'password': password,
-          'role_id': role == 'owner' ? 1 : 2,
-        },
-        authenticated: false,
-      );
+      final response = await _apiClient.postJson('auth/register', {
+        'name': name,
+        'email': email,
+        'password': password,
+      }, authenticated: false);
 
       final data = jsonDecode(response.body);
 
