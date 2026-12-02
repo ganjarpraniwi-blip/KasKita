@@ -10,6 +10,6 @@ export const parseCategoryInput = (body: unknown): CategoryInput => {
     const input = requireObject(body);
     return {
         name: parseName(input.name, 'Nama kategori'),
-        typeId: parseId(input.typeId, 'ID Tipe Kategori')
+        typeId: parseId(input.typeId)
     };
 };
