@@ -1,6 +1,6 @@
 {
   "dependencies": {
-    "@prisma/client": "^6.19.0",
+    "@prisma/client": "^6.19.3",
     "bcryptjs": "^3.0.3",
     "cloudinary": "^2.11.0",
     "cors": "^2.8.5",
@@ -18,7 +18,7 @@
     "@types/jsonwebtoken": "^9.0.7",
     "@types/multer": "^2.3.0",
     "@types/node": "^26.6.11",
-    "prisma": "^6.19.0",
+    "prisma": "^6.19.3",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   },
@@ -28,7 +28,7 @@
     "build": "prisma generate && tsc",
     "start": "node dist/server.js",
     "test": "tsx --test tests/*.test.ts",
-    "create-owner": "tsx scripts/create-owner.ts",
+    "db:create-owner": "tsx scripts/create-owner.ts",
     "db:create": "tsx scripts/create-database.ts",
     "db:migrate": "prisma migrate deploy",
     "db:setup": "npm run db:create && npm run db:migrate"

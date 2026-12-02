@@ -1,15 +1,17 @@
 import type { RequestHandler } from 'express';
-import type { UserRole } from '@prisma/client';
-
 import { HttpError } from '../utils/http-error.js';
 
-export const requireRole = (...roles: UserRole[]): RequestHandler => (req, _res, next) => {
+export const requireRole = (...roles: string[]): RequestHandler => (req, _res, next) => {
     if (!req.user) {
         next(new HttpError(401, 'Pengguna belum terautentikasi.'));
         return;
     }
 
-    if (!roles.includes(req.user.role)) {
+    const userRoleName = typeof req.user.role === 'string' 
+        ? req.user.role 
+        : (req.user.role as { name?: string })?.name;
+
+    if (!userRoleName || !roles.includes(userRoleName)) {
         next(new HttpError(403, 'Akses tidak diizinkan.'));
         return;
     }

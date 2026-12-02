@@ -15,17 +15,17 @@ const serializeTransaction = (transaction: Awaited<ReturnType<typeof transaction
         category_id: transaction.categoryId,
         amount: transaction.amount.toFixed(2),
         description: transaction.description,
-        transaction_date: transaction.transactionDate.toISOString(),
-        created_at: transaction.createdAt.toISOString(),
+        transaction_date: transaction.transactionDate ? transaction.transactionDate.toISOString() : null,
+        created_at: transaction.createdAt ? transaction.createdAt.toISOString() : null,
         receipt_image: newestReceipt?.fileUrl ?? null,
         receipts: transaction.receipts.map((receipt) => ({
             id: receipt.id,
             file_url: receipt.fileUrl,
-            created_at: receipt.createdAt.toISOString()
+            created_at: receipt.createdAt ? receipt.createdAt.toISOString() : null
         })),
         user_name: transaction.user.name,
         category_name: transaction.category.name,
-        category_type: transaction.category.type
+        category_type: transaction.category.transactionType.name
     };
 };
 
@@ -84,9 +84,7 @@ export const deleteTransaction: RequestHandler = async (req, res) => {
     sendSuccess(
         res,
         200,
-        result.cleanupWarning
-            ? 'Transaksi dihapus, tetapi sebagian file receipt perlu dibersihkan di Cloudinary.'
-            : 'Transaksi berhasil dihapus.',
+        'Transaksi berhasil dihapus.',
         { cleanup_warning: result.cleanupWarning }
     );
 };

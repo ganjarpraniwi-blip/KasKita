@@ -1,4 +1,4 @@
-import type { Prisma, UserRole } from '@prisma/client';
+import type { Prisma } from '@prisma/client';
 
 import { prisma } from '../../config/database.js';
 import { HttpError } from '../../utils/http-error.js';
@@ -7,7 +7,12 @@ import { ReceiptRepository, type ReceiptRecord } from './receipt.repository.js';
 
 const transactionInclude = {
     user: { select: { name: true } },
-    category: { select: { name: true, type: true } },
+    category: {
+        select: {
+            name: true,
+            transactionType: { select: { name: true } }
+        }
+    },
     receipts: {
         select: { id: true, fileUrl: true, createdAt: true },
         orderBy: { createdAt: 'desc' as const }
@@ -16,7 +21,7 @@ const transactionInclude = {
 
 export interface TransactionActor {
     id: number;
-    role: UserRole;
+    role: string;
 }
 
 export const transactionAccessFilter = (
@@ -115,7 +120,7 @@ export class TransactionRepository {
                 where: { id, ...this.accessWhere(actor) },
                 include: {
                     receipts: {
-                        select: { fileUrl: true, publicId: true }
+                        select: { fileUrl: true }
                     }
                 }
             });

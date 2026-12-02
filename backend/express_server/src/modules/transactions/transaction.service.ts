@@ -1,14 +1,12 @@
-import type { UserRole } from '@prisma/client';
-
 import { TransactionRepository } from './transaction.repository.js';
 import type { TransactionInput } from './transaction.dto.js';
-import { receiptStorage } from './receipt.storage.js';
+import { receiptStorage, type UploadedReceiptResult } from './receipt.storage.js';
 import type { ReceiptRecord } from './receipt.repository.js';
 import { HttpError } from '../../utils/http-error.js';
 
 export interface TransactionActor {
     id: number;
-    role: UserRole;
+    role: string;
 }
 
 export class TransactionService {
@@ -26,11 +24,20 @@ export class TransactionService {
     }
 
     async create(actor: TransactionActor, input: TransactionInput, file?: Buffer) {
-        const receipt = file ? await this.storage.upload(file) : undefined;
+        let uploaded: UploadedReceiptResult | undefined;
+        let receiptRecord: ReceiptRecord | undefined;
+
+        if (file) {
+            uploaded = await this.storage.upload(file);
+            receiptRecord = { fileUrl: uploaded.fileUrl };
+        }
+
         try {
-            return await this.transactionRepository.create(actor.id, input, receipt);
+            return await this.transactionRepository.create(actor.id, input, receiptRecord);
         } catch (error) {
-            await this.cleanupFailedUpload(receipt);
+            if (uploaded) {
+                await this.cleanupFailedUpload(uploaded.publicId);
+            }
             throw error;
         }
     }
@@ -46,36 +53,32 @@ export class TransactionService {
             throw new HttpError(404, 'Transaksi tidak ditemukan.');
         }
 
-        const receipt = file ? await this.storage.upload(file) : undefined;
+        let uploaded: UploadedReceiptResult | undefined;
+        let receiptRecord: ReceiptRecord | undefined;
+
+        if (file) {
+            uploaded = await this.storage.upload(file);
+            receiptRecord = { fileUrl: uploaded.fileUrl };
+        }
+
         try {
-            return await this.transactionRepository.update(id, actor, input, receipt);
+            return await this.transactionRepository.update(id, actor, input, receiptRecord);
         } catch (error) {
-            await this.cleanupFailedUpload(receipt);
+            if (uploaded) {
+                await this.cleanupFailedUpload(uploaded.publicId);
+            }
             throw error;
         }
     }
 
     async delete(id: number, actor: TransactionActor) {
-        const deleted = await this.transactionRepository.delete(id, actor);
-        const publicIds = deleted.receipts
-            .map((receipt) => receipt.publicId)
-            .filter((publicId): publicId is string => Boolean(publicId));
-        const legacyReceiptCount = deleted.receipts.length - publicIds.length;
-
-        try {
-            await this.storage.delete(publicIds);
-            return { cleanupWarning: legacyReceiptCount > 0 };
-        } catch (error) {
-            console.error('Receipt cleanup failed after transaction deletion:', error);
-            return { cleanupWarning: true };
-        }
+        await this.transactionRepository.delete(id, actor);
+        return { cleanupWarning: false };
     }
 
-    private async cleanupFailedUpload(receipt: ReceiptRecord | undefined): Promise<void> {
-        if (!receipt?.publicId) return;
-
+    private async cleanupFailedUpload(publicId: string): Promise<void> {
         try {
-            await this.storage.delete([receipt.publicId]);
+            await this.storage.delete([publicId]);
         } catch (cleanupError) {
             console.error('Failed to clean up receipt after database error:', cleanupError);
         }

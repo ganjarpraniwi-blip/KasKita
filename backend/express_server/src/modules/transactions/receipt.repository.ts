@@ -1,10 +1,8 @@
 import type { Prisma } from '@prisma/client';
-
 import { prisma } from '../../config/database.js';
 
 export interface ReceiptRecord {
     fileUrl: string;
-    publicId: string | null;
 }
 
 export class ReceiptRepository {
@@ -16,8 +14,7 @@ export class ReceiptRepository {
         return client.receipt.create({
             data: {
                 transactionId,
-                fileUrl: receipt.fileUrl,
-                publicId: receipt.publicId
+                fileUrl: receipt.fileUrl
             }
         });
     }

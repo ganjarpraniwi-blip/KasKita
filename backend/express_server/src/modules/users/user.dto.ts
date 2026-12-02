@@ -1,8 +1,8 @@
-import type { UserRole } from '@prisma/client';
-
 import { parseEmail, parsePassword } from '../auth/auth.dto.js';
 import { HttpError } from '../../utils/http-error.js';
 import { parseName, requireObject } from '../../utils/validation.js';
+
+export type UserRole = 'owner' | 'cashier';
 
 export interface CreateUserInput {
     name: string;

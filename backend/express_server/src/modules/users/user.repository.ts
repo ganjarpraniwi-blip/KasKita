@@ -1,4 +1,4 @@
-import type { Prisma, UserRole } from '@prisma/client';
+import type { Prisma } from '@prisma/client';
 
 import { prisma } from '../../config/database.js';
 import { HttpError } from '../../utils/http-error.js';
@@ -7,7 +7,13 @@ const publicUserSelect = {
     id: true,
     name: true,
     email: true,
-    role: true,
+    role: {
+        select: {
+            id: true,
+            name: true,
+            description: true
+        }
+    },
     createdAt: true
 } satisfies Prisma.UserSelect;
 
@@ -30,7 +36,7 @@ export class UserRepository {
         name: string;
         email: string;
         password: string;
-        role: UserRole;
+        roleId: number;
     }) {
         return prisma.user.create({
             data,
@@ -40,13 +46,22 @@ export class UserRepository {
 
     async update(id: number, data: Prisma.UserUpdateInput) {
         return prisma.$transaction(async (transaction) => {
-            const existing = await transaction.user.findUnique({ where: { id } });
+            const existing = await transaction.user.findUnique({
+                where: { id },
+                include: { role: true }
+            });
             if (!existing) {
                 throw new HttpError(404, 'Pengguna tidak ditemukan.');
             }
 
-            if (existing.role === 'owner' && data.role === 'cashier') {
-                const ownerCount = await transaction.user.count({ where: { role: 'owner' } });
+            if (
+                existing.role.name === 'owner' &&
+                data.roleId !== undefined &&
+                data.roleId !== existing.roleId
+            ) {
+                const ownerCount = await transaction.user.count({
+                    where: { role: { name: 'owner' } }
+                });
                 if (ownerCount <= 1) {
                     throw new HttpError(409, 'Setidaknya harus ada satu akun owner.');
                 }
@@ -66,13 +81,18 @@ export class UserRepository {
         }
 
         return prisma.$transaction(async (transaction) => {
-            const existing = await transaction.user.findUnique({ where: { id } });
+            const existing = await transaction.user.findUnique({
+                where: { id },
+                include: { role: true }
+            });
             if (!existing) {
                 throw new HttpError(404, 'Pengguna tidak ditemukan.');
             }
 
-            if (existing.role === 'owner') {
-                const ownerCount = await transaction.user.count({ where: { role: 'owner' } });
+            if (existing.role.name === 'owner') {
+                const ownerCount = await transaction.user.count({
+                    where: { role: { name: 'owner' } }
+                });
                 if (ownerCount <= 1) {
                     throw new HttpError(409, 'Setidaknya harus ada satu akun owner.');
                 }
@@ -86,6 +106,8 @@ export class UserRepository {
     }
 
     countOwners() {
-        return prisma.user.count({ where: { role: 'owner' } });
+        return prisma.user.count({
+            where: { role: { name: 'owner' } }
+        });
     }
 }

@@ -1,26 +1,46 @@
-import type { CategoryType } from '@prisma/client';
-
+import type { Prisma } from '@prisma/client';
 import { prisma } from '../../config/database.js';
+
+const categorySelect = {
+    id: true,
+    name: true,
+    typeId: true,
+    createdAt: true,
+    transactionType: {
+        select: {
+            id: true,
+            name: true
+        }
+    }
+} satisfies Prisma.CategorySelect;
 
 export class CategoryRepository {
     findAll() {
         return prisma.category.findMany({
+            select: categorySelect,
             orderBy: { id: 'asc' }
         });
     }
 
-    create(data: { name: string; type: CategoryType }) {
-        return prisma.category.create({ data });
+    create(data: { name: string; typeId: number }) {
+        return prisma.category.create({
+            data,
+            select: categorySelect
+        });
     }
 
-    update(id: number, data: { name: string; type: CategoryType }) {
+    update(id: number, data: { name: string; typeId: number }) {
         return prisma.category.update({
             where: { id },
-            data
+            data,
+            select: categorySelect
         });
     }
 
     delete(id: number) {
-        return prisma.category.delete({ where: { id } });
+        return prisma.category.delete({
+            where: { id },
+            select: categorySelect
+        });
     }
 }

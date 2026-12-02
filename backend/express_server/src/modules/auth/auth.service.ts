@@ -41,7 +41,7 @@ export class AuthService {
                 id: user.id,
                 name: user.name,
                 email: user.email,
-                role: user.role
+                role: user.role.name
             }
         };
     }
@@ -50,7 +50,7 @@ export class AuthService {
         const userId = this.tokenService.verifyToken(token);
         const user = await this.authRepository.findById(userId);
         if (!user) {
-            throw new HttpError(401, 'Akun tidak lagi tersedia.');
+            throw new HttpNodeError(401, 'Akun tidak lagi tersedia.'); // atau HttpError
         }
 
         return {
