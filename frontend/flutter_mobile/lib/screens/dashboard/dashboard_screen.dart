@@ -9,7 +9,8 @@ import '../auth/login_screen.dart';
 import '../categories/category_list_screen.dart';
 import '../transactions/transaction_form_screen.dart';
 import '../transactions/transaction_list_screen.dart';
-import '../transactions/transaction_detial_screen.dart';
+import '../transactions/transaction_detail_screen.dart';
+import '../settings/account_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -23,6 +24,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      Provider.of<AuthController>(context, listen: false).checkLoginStatus();
       // Muat data transaksi atau ringkasan saat dashboard dibuka
       Provider.of<TransactionController>(
         context,
@@ -62,6 +64,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
               );
             },
+          ),
+          IconButton(
+            icon: const Icon(Icons.manage_accounts_outlined),
+            tooltip: 'Akun & koneksi',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const AccountScreen()),
+            ),
           ),
           IconButton(
             icon: const Icon(Icons.logout),

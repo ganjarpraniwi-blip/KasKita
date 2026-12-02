@@ -26,6 +26,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
 
   int? _selectedCategoryId;
   String _selectedType = 'expense';
+  DateTime _transactionDate = DateTime.now();
   XFile? _receiptImage;
   Uint8List? _receiptImageBytes;
 
@@ -38,6 +39,11 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       _descriptionController.text = transaction.description ?? '';
       _selectedCategoryId = transaction.categoryId;
       _selectedType = transaction.categoryType ?? 'expense';
+      _transactionDate =
+          DateTime.tryParse(
+            transaction.transactionDate ?? transaction.createdAt ?? '',
+          ) ??
+          DateTime.now();
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
@@ -61,6 +67,15 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       );
       if (image != null && mounted) {
         final bytes = await image.readAsBytes();
+        final extension = image.name.split('.').last.toLowerCase();
+        if (extension != 'jpg' && extension != 'jpeg' && extension != 'png') {
+          _showSnackBar('Foto nota harus berformat JPG atau PNG.', Colors.red);
+          return;
+        }
+        if (bytes.length > 2 * 1024 * 1024) {
+          _showSnackBar('Ukuran foto nota maksimal 2 MB.', Colors.red);
+          return;
+        }
         if (mounted) {
           setState(() {
             _receiptImage = image;
@@ -98,6 +113,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
         ? await controller.addTransaction(
             categoryId: categoryId,
             amount: amount,
+            transactionDate: _transactionDate,
             description: _descriptionController.text.trim(),
             receiptImage: _receiptImage,
             onFinished: onFinished,
@@ -106,6 +122,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
             id: transaction.id,
             categoryId: categoryId,
             amount: amount,
+            transactionDate: _transactionDate,
             description: _descriptionController.text.trim(),
             receiptImage: _receiptImage,
             onFinished: onFinished,
@@ -123,6 +140,26 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
         ),
       );
       Navigator.pop(context);
+    }
+  }
+
+  Future<void> _pickDate() async {
+    final date = await showDatePicker(
+      context: context,
+      initialDate: _transactionDate,
+      firstDate: DateTime(2000),
+      lastDate: DateTime.now().add(const Duration(days: 365)),
+    );
+    if (date != null && mounted) {
+      setState(() {
+        _transactionDate = DateTime(
+          date.year,
+          date.month,
+          date.day,
+          _transactionDate.hour,
+          _transactionDate.minute,
+        );
+      });
     }
   }
 
@@ -240,6 +277,16 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                     style: TextStyle(color: Colors.grey),
                   ),
                 ],
+                const SizedBox(height: 16),
+                OutlinedButton.icon(
+                  onPressed: _pickDate,
+                  icon: const Icon(Icons.calendar_today_outlined),
+                  label: Text(
+                    'Tanggal: ${_transactionDate.day.toString().padLeft(2, '0')}/'
+                    '${_transactionDate.month.toString().padLeft(2, '0')}/'
+                    '${_transactionDate.year}',
+                  ),
+                ),
                 const SizedBox(height: 16),
                 CustomTextField(
                   controller: _descriptionController,

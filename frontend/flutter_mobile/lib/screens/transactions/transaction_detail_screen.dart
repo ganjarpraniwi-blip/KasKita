@@ -64,7 +64,9 @@ class TransactionDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool isIncome = transaction.categoryType == 'income';
-    final createdAt = DateTime.tryParse(transaction.createdAt ?? '');
+    final createdAt = DateTime.tryParse(
+      transaction.transactionDate ?? transaction.createdAt ?? '',
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -164,6 +166,24 @@ class TransactionDetailScreen extends StatelessWidget {
                     ? 'Tidak ada catatan'
                     : transaction.description!,
               ),
+              if (transaction.receiptImage?.isNotEmpty == true) ...[
+                const SizedBox(height: 24),
+                const Text(
+                  'Bukti transaksi',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.network(
+                    transaction.receiptImage!,
+                    width: double.infinity,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) =>
+                        const Text('Foto bukti tidak dapat dimuat.'),
+                  ),
+                ),
+              ],
             ],
           ),
         ),

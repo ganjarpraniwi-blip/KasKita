@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import '../../controllers/transaction_controller.dart';
 import '../../models/transaction_model.dart';
 import '../../widgets/transaction_item_card.dart';
-import 'transaction_detial_screen.dart';
+import 'transaction_detail_screen.dart';
 import 'transaction_form_screen.dart';
 
 class TransactionListScreen extends StatefulWidget {

@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { transactionAccessFilter } from '../src/modules/transactions/transaction.repository.js';
+
+test('cashier transaction access is restricted to their own user ID', () => {
+    assert.deepEqual(transactionAccessFilter({ id: 21, role: 'cashier' }), { userId: 21 });
+});
+
+test('owner transaction access includes all users', () => {
+    assert.deepEqual(transactionAccessFilter({ id: 1, role: 'owner' }), {});
+});

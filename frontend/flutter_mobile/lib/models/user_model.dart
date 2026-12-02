@@ -13,21 +13,23 @@ class UserModel {
 
   // Factory constructor untuk memetakan JSON dari response backend
   factory UserModel.fromJson(Map<String, dynamic> json) {
+    final roleValue = json['role'];
+    final role = roleValue is Map<String, dynamic>
+        ? roleValue['name']?.toString()
+        : roleValue?.toString();
     return UserModel(
-      id: json['id'] ?? json['userId'] ?? 0,
-      name: json['name'] ?? '',
-      email: json['email'] ?? '',
-      role: json['role'] ?? '',
+      id:
+          (json['id'] as num?)?.toInt() ??
+          (json['userId'] as num?)?.toInt() ??
+          0,
+      name: json['name']?.toString() ?? '',
+      email: json['email']?.toString() ?? '',
+      role: role,
     );
   }
 
   // Method untuk mengubah objek kembali menjadi JSON (jika diperlukan)
   Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'name': name,
-      'email': email,
-      'role': role,
-    };
+    return {'id': id, 'name': name, 'email': email, 'role': role};
   }
 }

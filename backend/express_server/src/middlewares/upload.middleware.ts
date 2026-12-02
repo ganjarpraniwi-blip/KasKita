@@ -1,25 +1,50 @@
 import multer from 'multer';
-import { Request } from 'express';
+import type { RequestHandler } from 'express';
 
-// Use memory storage so files are kept in buffer for Cloudinary streaming
-const storage = multer.memoryStorage();
+import { HttpError } from '../utils/http-error.js';
 
-// File filter to accept only image files (JPEG, PNG, JPG)
-const fileFilter = (req: Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
-    if (file.mimetype === 'image/jpeg' || file.mimetype === 'image/png' || file.mimetype === 'image/jpg') {
-        cb(null, true);
-    } else {
-        cb(new Error('Format file tidak didukung! Hanya file gambar (JPEG, JPG, PNG) yang diperbolehkan.'));
-    }
-};
-
-// Configure upload limits (e.g., max 5MB per receipt image)
 const upload = multer({
-    storage: storage,
-    fileFilter: fileFilter,
+    storage: multer.memoryStorage(),
     limits: {
-        fileSize: 5 * 1024 * 1024 // 5MB limit
+        fileSize: 2 * 1024 * 1024,
+        files: 1
+    },
+    fileFilter: (_req, file, callback) => {
+        if (file.mimetype !== 'image/jpeg' && file.mimetype !== 'image/png') {
+            callback(new HttpError(400, 'Receipt hanya boleh berupa gambar JPEG atau PNG.'));
+            return;
+        }
+
+        callback(null, true);
     }
 });
 
-export default upload;
+export const uploadReceipt = upload.single('receipt_image');
+
+export const isSupportedReceiptBuffer = (buffer: Buffer): boolean => {
+    const isPng =
+        buffer.length >= 8 &&
+        buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+    const isJpeg =
+        buffer.length >= 3 &&
+        buffer[0] === 0xff &&
+        buffer[1] === 0xd8 &&
+        buffer[2] === 0xff;
+
+    return isPng || isJpeg;
+};
+
+export const verifyReceiptSignature: RequestHandler = (req, _res, next) => {
+    const file = req.file;
+    if (!file) {
+        next();
+        return;
+    }
+
+    if (!isSupportedReceiptBuffer(file.buffer)) {
+        next(new HttpError(400, 'Konten file tidak cocok dengan gambar JPEG atau PNG.'));
+        return;
+    }
+
+    next();
+};

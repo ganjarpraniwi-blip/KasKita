@@ -1,0 +1,1 @@
+Jangan ubah segala hal di folder prisma dan file .env!

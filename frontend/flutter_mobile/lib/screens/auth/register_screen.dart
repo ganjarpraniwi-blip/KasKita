@@ -6,7 +6,9 @@ import '../../widgets/custom_button.dart';
 import '../../widgets/custom_textfield.dart';
 
 class RegisterScreen extends StatefulWidget {
-  const RegisterScreen({super.key});
+  final bool isOwnerRegistration;
+
+  const RegisterScreen({super.key, this.isOwnerRegistration = false});
 
   @override
   State<RegisterScreen> createState() => _RegisterScreenState();
@@ -17,9 +19,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-
-  // Default role, bisa diubah jika ingin menggunakan dropdown
-  String _selectedRole = 'owner';
 
   @override
   void dispose() {
@@ -36,19 +35,27 @@ class _RegisterScreenState extends State<RegisterScreen> {
         listen: false,
       );
 
-      bool success = await authController.register(
-        _nameController.text.trim(),
-        _emailController.text.trim(),
-        _passwordController.text.trim(),
-        _selectedRole,
-        (message, succeeded) {
-          if (!succeeded) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(message), backgroundColor: Colors.red),
+      void finish(String message, bool succeeded) {
+        if (!succeeded) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(message), backgroundColor: Colors.red),
+          );
+        }
+      }
+
+      final success = widget.isOwnerRegistration
+          ? await authController.registerOwner(
+              _nameController.text.trim(),
+              _emailController.text.trim(),
+              _passwordController.text,
+              finish,
+            )
+          : await authController.register(
+              _nameController.text.trim(),
+              _emailController.text.trim(),
+              _passwordController.text,
+              finish,
             );
-          }
-        },
-      );
 
       if (success && mounted) {
         // Tampilkan pesan sukses atau langsung kembali ke halaman login
@@ -91,10 +98,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  const Center(
+                  Center(
                     child: Text(
-                      'Daftar Akun KasKita',
-                      style: TextStyle(
+                      widget.isOwnerRegistration
+                          ? 'Daftar Owner KasKita'
+                          : 'Daftar Akun KasKita',
+                      style: const TextStyle(
                         fontSize: 28,
                         fontWeight: FontWeight.bold,
                         color: Colors.blue,
@@ -139,42 +148,25 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     icon: Icons.lock,
                     isPassword: true,
                     validator: (value) {
-                      if (value == null || value.length < 6) {
-                        return 'Password minimal 6 karakter';
+                      if (value == null || value.length < 8) {
+                        return 'Password minimal 8 karakter';
                       }
                       return null;
                     },
                   ),
-                  const SizedBox(height: 16),
-                  // Dropdown untuk memilih Role (Owner / Cashier)
-                  DropdownButtonFormField<String>(
-                    initialValue: _selectedRole,
-                    decoration: InputDecoration(
-                      labelText: 'Peran (Role)',
-                      prefixIcon: const Icon(Icons.badge, color: Colors.blue),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
+                  const SizedBox(height: 24),
+                  if (widget.isOwnerRegistration)
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 16),
+                      child: Text(
+                        'Pendaftaran ini hanya berhasil jika belum ada akun owner.',
+                        style: TextStyle(color: Colors.grey),
                       ),
                     ),
-                    items: const [
-                      DropdownMenuItem(
-                        value: 'owner',
-                        child: Text('Owner (Pemilik)'),
-                      ),
-                      DropdownMenuItem(
-                        value: 'cashier',
-                        child: Text('Cashier (Kasir)'),
-                      ),
-                    ],
-                    onChanged: (value) {
-                      if (value != null) {
-                        setState(() => _selectedRole = value);
-                      }
-                    },
-                  ),
-                  const SizedBox(height: 24),
                   CustomButton(
-                    text: 'Daftar',
+                    text: widget.isOwnerRegistration
+                        ? 'Daftar Owner'
+                        : 'Daftar',
                     isLoading: authController.isLoading,
                     onPressed: _handleRegister,
                   ),

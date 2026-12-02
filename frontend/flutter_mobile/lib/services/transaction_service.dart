@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../models/transaction_model.dart';
@@ -34,6 +35,7 @@ class TransactionService {
   Future<Map<String, dynamic>> createTransaction({
     required int categoryId,
     required double amount,
+    required DateTime transactionDate,
     String? description,
     XFile? receiptImage,
   }) async {
@@ -41,6 +43,7 @@ class TransactionService {
       final fields = <String, String>{
         'category_id': categoryId.toString(),
         'amount': amount.toString(),
+        'transaction_date': transactionDate.toIso8601String(),
       };
       if (description != null && description.isNotEmpty) {
         fields['description'] = description;
@@ -57,6 +60,7 @@ class TransactionService {
                   'receipt_image',
                   await receiptImage.readAsBytes(),
                   filename: receiptImage.name,
+                  contentType: _receiptContentType(receiptImage.name),
                 ),
               ],
       );
@@ -83,6 +87,7 @@ class TransactionService {
     required int id,
     required int categoryId,
     required double amount,
+    required DateTime transactionDate,
     String? description,
     XFile? receiptImage,
   }) async {
@@ -93,6 +98,7 @@ class TransactionService {
         fields: {
           'category_id': categoryId.toString(),
           'amount': amount.toString(),
+          'transaction_date': transactionDate.toIso8601String(),
           'description': description ?? '',
         },
         files: receiptImage == null
@@ -102,6 +108,7 @@ class TransactionService {
                   'receipt_image',
                   await receiptImage.readAsBytes(),
                   filename: receiptImage.name,
+                  contentType: _receiptContentType(receiptImage.name),
                 ),
               ],
       );
@@ -119,6 +126,11 @@ class TransactionService {
     } catch (e) {
       return {'success': false, 'message': 'Terjadi kesalahan: $e'};
     }
+  }
+
+  MediaType _receiptContentType(String filename) {
+    final extension = filename.split('.').last.toLowerCase();
+    return MediaType('image', extension == 'png' ? 'png' : 'jpeg');
   }
 
   Future<Map<String, dynamic>> deleteTransaction(int id) async {

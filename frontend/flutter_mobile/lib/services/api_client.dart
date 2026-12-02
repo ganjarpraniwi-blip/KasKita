@@ -47,8 +47,37 @@ class ApiClient {
     return uri.replace(path: '$apiPath/');
   }
 
-  Uri _endpoint(String path) {
-    return baseUri.resolve(path.replaceFirst(RegExp(r'^/+'), ''));
+  Future<Uri> _endpoint(String path) async {
+    final prefs = await SharedPreferences.getInstance();
+    final savedBaseUrl = prefs.getString('api_base_url')?.trim() ?? '';
+    final requestBaseUri = savedBaseUrl.isEmpty
+        ? baseUri
+        : resolveBaseUri(override: savedBaseUrl);
+    return requestBaseUri.resolve(path.replaceFirst(RegExp(r'^/+'), ''));
+  }
+
+  static Future<String?> savedBaseUrl() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString('api_base_url');
+  }
+
+  static Future<void> saveBaseUrl(String? url) async {
+    final prefs = await SharedPreferences.getInstance();
+    final normalizedUrl = url?.trim() ?? '';
+    if (normalizedUrl.isEmpty) {
+      await prefs.remove('api_base_url');
+      return;
+    }
+
+    final uri = Uri.tryParse(normalizedUrl);
+    if (uri == null ||
+        !uri.hasScheme ||
+        !uri.hasAuthority ||
+        (uri.scheme != 'http' && uri.scheme != 'https')) {
+      throw const FormatException('Masukkan URL HTTP atau HTTPS yang valid.');
+    }
+
+    await prefs.setString('api_base_url', normalizedUrl);
   }
 
   Future<Map<String, String>> _headers({
@@ -70,7 +99,7 @@ class ApiClient {
   }
 
   Future<http.Response> get(String path) async {
-    return _client.get(_endpoint(path), headers: await _headers());
+    return _client.get(await _endpoint(path), headers: await _headers());
   }
 
   Future<http.Response> postJson(
@@ -79,7 +108,7 @@ class ApiClient {
     bool authenticated = true,
   }) async {
     return _client.post(
-      _endpoint(path),
+      await _endpoint(path),
       headers: await _headers(
         jsonContentType: true,
         authenticated: authenticated,
@@ -88,19 +117,16 @@ class ApiClient {
     );
   }
 
-  Future<http.Response> putJson(
-    String path,
-    Map<String, dynamic> body,
-  ) async {
+  Future<http.Response> putJson(String path, Map<String, dynamic> body) async {
     return _client.put(
-      _endpoint(path),
+      await _endpoint(path),
       headers: await _headers(jsonContentType: true),
       body: jsonEncode(body),
     );
   }
 
   Future<http.Response> delete(String path) async {
-    return _client.delete(_endpoint(path), headers: await _headers());
+    return _client.delete(await _endpoint(path), headers: await _headers());
   }
 
   Future<http.Response> sendMultipart({
@@ -109,7 +135,7 @@ class ApiClient {
     required Map<String, String> fields,
     List<http.MultipartFile> files = const [],
   }) async {
-    final request = http.MultipartRequest(method, _endpoint(path))
+    final request = http.MultipartRequest(method, await _endpoint(path))
       ..headers.addAll(await _headers())
       ..fields.addAll(fields)
       ..files.addAll(files);
