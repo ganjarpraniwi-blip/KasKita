@@ -9,7 +9,7 @@ import '../auth/login_screen.dart';
 import '../categories/category_list_screen.dart';
 import '../transactions/transaction_form_screen.dart';
 import '../transactions/transaction_list_screen.dart';
-import '../transactions/transaction_detial_screen.dart';
+import '../transactions/transaction_detail_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
