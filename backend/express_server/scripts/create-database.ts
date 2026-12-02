@@ -4,20 +4,20 @@ import { PrismaClient } from "@prisma/client";
 const adminDatabaseUrl = process.env.ADMIN_DATABASE_URL;
 
 if (!adminDatabaseUrl) {
-    throw new Error("ADMIN_DATABBASE_URL is not defined in .env")
+    throw new Error("ADMIN_DATABASE_URL is not defined in .env");
 }
 
 const prisma = new PrismaClient({
     datasources: {
         db: {
-            url: process.env.ADMIN_DATABASE_URL,
+            url: adminDatabaseUrl,
         },
     },
 });
 
 async function main() {
     try {
-        console.log('Connectiing to MySQL Aiven...');
+        console.log('Connecting to MySQL Aiven...');
         
         await prisma.$connect();
 
@@ -43,8 +43,8 @@ async function main() {
         );
         
         console.log("✅ Database db_kaskita created successfully!");
-    } catch (eror) {
-        console.error("❌ Failed to create database:", eror);
+    } catch (error) {
+        console.error("❌ Failed to create database:", error);
         process.exitCode = 1;
     } finally {
         await prisma.$disconnect();

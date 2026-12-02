@@ -8,13 +8,16 @@ export const requireObject = (value: unknown): Record<string, unknown> => {
     return value as Record<string, unknown>;
 };
 
-export const parseId = (value: string | string[] | undefined): number => {
-    if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value)) {
+export const parseId = (value: unknown): number => {
+    if (
+        typeof value !== 'number' &&
+        (typeof value !== 'string' || !/^[1-9]\d*$/.test(value))
+    ) {
         throw new HttpError(400, 'ID harus berupa bilangan bulat positif.');
     }
 
     const id = Number(value);
-    if (!Number.isSafeInteger(id)) {
+    if (!Number.isSafeInteger(id) || id < 1) {
         throw new HttpError(400, 'ID tidak valid.');
     }
 

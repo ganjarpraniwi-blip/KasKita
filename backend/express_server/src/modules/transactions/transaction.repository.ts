@@ -62,12 +62,12 @@ export class TransactionRepository {
                     categoryId: input.categoryId,
                     amount: input.amount,
                     description: input.description,
-                    ...(input.transactionDate ? { transactionDate: input.transactionDate } : {})
+                    transactionDate: input.transactionDate ?? new Date()
                 }
             });
 
             if (receipt) {
-                await this.receiptRepository.create(client, transaction.id, receipt);
+                await this.receiptRepository.save(client, transaction.id, receipt);
             }
 
             return client.transaction.findUniqueOrThrow({
@@ -104,7 +104,7 @@ export class TransactionRepository {
             });
 
             if (receipt) {
-                await this.receiptRepository.create(client, id, receipt);
+                await this.receiptRepository.save(client, id, receipt);
             }
 
             return client.transaction.findUniqueOrThrow({

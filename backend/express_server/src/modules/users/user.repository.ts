@@ -2,6 +2,7 @@ import type { Prisma } from '@prisma/client';
 
 import { prisma } from '../../config/database.js';
 import { HttpError } from '../../utils/http-error.js';
+import type { UserRole } from './user.dto.js';
 
 const publicUserSelect = {
     id: true,
@@ -32,19 +33,41 @@ export class UserRepository {
         });
     }
 
-    create(data: {
+    async create(data: {
         name: string;
         email: string;
         password: string;
-        roleId: number;
+        role: UserRole;
     }) {
-        return prisma.user.create({
-            data,
-            select: publicUserSelect
+        return prisma.$transaction(async (transaction) => {
+            let role = await transaction.role.findUnique({
+                where: { name: data.role }
+            });
+            if (!role) {
+                role = await transaction.role.create({
+                    data: {
+                        name: data.role,
+                        description:
+                            data.role === 'owner'
+                                ? 'Administrator with full access'
+                                : 'Cashier standard access'
+                    }
+                });
+            }
+
+            return transaction.user.create({
+                data: {
+                    name: data.name,
+                    email: data.email,
+                    password: data.password,
+                    roleId: role.id
+                },
+                select: publicUserSelect
+            });
         });
     }
 
-    async update(id: number, data: Prisma.UserUpdateInput) {
+    async update(id: number, data: Prisma.UserUpdateInput, nextRole?: UserRole) {
         return prisma.$transaction(async (transaction) => {
             const existing = await transaction.user.findUnique({
                 where: { id },
@@ -54,11 +77,7 @@ export class UserRepository {
                 throw new HttpError(404, 'Pengguna tidak ditemukan.');
             }
 
-            if (
-                existing.role.name === 'owner' &&
-                data.roleId !== undefined &&
-                data.roleId !== existing.roleId
-            ) {
+            if (existing.role.name === 'owner' && nextRole && nextRole !== 'owner') {
                 const ownerCount = await transaction.user.count({
                     where: { role: { name: 'owner' } }
                 });

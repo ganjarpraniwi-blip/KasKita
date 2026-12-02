@@ -6,14 +6,18 @@ export interface ReceiptRecord {
 }
 
 export class ReceiptRepository {
-    create(
+    save(
         client: Prisma.TransactionClient,
         transactionId: number,
         receipt: ReceiptRecord
     ) {
-        return client.receipt.create({
-            data: {
+        return client.receipt.upsert({
+            where: { transactionId },
+            create: {
                 transactionId,
+                fileUrl: receipt.fileUrl
+            },
+            update: {
                 fileUrl: receipt.fileUrl
             }
         });

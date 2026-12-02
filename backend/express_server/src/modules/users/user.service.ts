@@ -11,29 +11,28 @@ export class UserService {
         return this.userRepository.findAll();
     }
 
-    create(input: CreateUserInput) {
-        return bcrypt.hash(input.password, 12).then((password) =>
-            this.userRepository.create({
-                name: input.name,
-                email: input.email,
-                password,
-                role: input.role
-            })
-        );
+    async create(input: CreateUserInput) {
+        const password = await bcrypt.hash(input.password, 12);
+        return this.userRepository.create({
+            name: input.name,
+            email: input.email,
+            password,
+            role: input.role
+        });
     }
 
     async update(id: number, input: UpdateUserInput) {
         const data: Prisma.UserUpdateInput = {
             ...(input.name !== undefined ? { name: input.name } : {}),
             ...(input.email !== undefined ? { email: input.email } : {}),
-            ...(input.role !== undefined ? { role: input.role } : {})
+            ...(input.role !== undefined ? { role: { connect: { name: input.role } } } : {})
         };
 
         if (input.password !== undefined) {
             data.password = await bcrypt.hash(input.password, 12);
         }
 
-        return this.userRepository.update(id, data);
+        return this.userRepository.update(id, data, input.role);
     }
 
     delete(id: number, actorId: number) {
