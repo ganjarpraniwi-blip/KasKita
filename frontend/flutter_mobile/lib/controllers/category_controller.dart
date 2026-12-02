@@ -7,10 +7,12 @@ class CategoryController extends ChangeNotifier {
   final CategoryService _categoryService = CategoryService();
 
   List<CategoryModel> _categories = [];
+  List<CategoryTypeModel> _types = [];
   bool _isLoading = false;
   String? _error;
 
   List<CategoryModel> get categories => _categories;
+  List<CategoryTypeModel> get types => _types;
   bool get isLoading => _isLoading;
   String? get error => _error;
 
@@ -30,10 +32,20 @@ class CategoryController extends ChangeNotifier {
     }
   }
 
+  Future<void> fetchTypes() async {
+    try {
+      _types = await _categoryService.getCategoryTypes();
+      notifyListeners();
+    } catch (error) {
+      _error = error.toString();
+      notifyListeners();
+    }
+  }
+
   // Tambah kategori baru (Khusus Owner)
   Future<bool> addCategory(
     String name,
-    String type,
+    int typeId,
     Function(String, bool) onFinished,
   ) async {
     _isLoading = true;
@@ -41,7 +53,7 @@ class CategoryController extends ChangeNotifier {
 
     late final Map<String, dynamic> result;
     try {
-      result = await _categoryService.createCategory(name, type);
+      result = await _categoryService.createCategory(name, typeId);
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -60,14 +72,14 @@ class CategoryController extends ChangeNotifier {
   Future<bool> updateCategory(
     int id,
     String name,
-    String type,
+    int typeId,
     Function(String, bool) onFinished,
   ) async {
     _isLoading = true;
     notifyListeners();
     late final Map<String, dynamic> result;
     try {
-      result = await _categoryService.updateCategory(id, name, type);
+      result = await _categoryService.updateCategory(id, name, typeId);
     } finally {
       _isLoading = false;
       notifyListeners();

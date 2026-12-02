@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import test from 'node:test';
 
+import { HttpError } from '../src/utils/http-error.js';
+
 process.env.DATABASE_URL = 'mysql://test:test@127.0.0.1:3306/kaskita';
 process.env.JWT_SECRET = 'test-secret-with-more-than-thirty-two-bytes';
 
@@ -11,10 +13,12 @@ const [{ default: app }, { authService }, { userService }] = await Promise.all([
     import('../src/modules/users/user.service.js')
 ]);
 
-test('cashier tokens are denied on owner-only category and user routes', async () => {
+test('owner registration supports bootstrap and authenticated owner creation', async () => {
     const originalAuthenticate = authService.authenticate;
     const originalOwnerLogin = authService.loginOwner;
+    const originalCreateInitialOwner = userService.createInitialOwner;
     const originalCreateUser = userService.create;
+    let ownerAlreadyRegistered = false;
 
     authService.authenticate = async (token) => ({
         id: token === 'owner-token' ? 1 : 2,
@@ -30,8 +34,26 @@ test('cashier tokens are denied on owner-only category and user routes', async (
             role: 'owner'
         }
     });
+    userService.createInitialOwner = async (input) => {
+        if (ownerAlreadyRegistered) {
+            throw new HttpError(409, 'Akun owner sudah terdaftar. Silakan login.');
+        }
+
+        ownerAlreadyRegistered = true;
+        return {
+            id: 3,
+            name: input.name,
+            email: input.email,
+            role: {
+                id: 1,
+                name: 'owner',
+                description: null
+            },
+            createdAt: null
+        };
+    };
     userService.create = async (input) => ({
-        id: 3,
+        id: 4,
         name: input.name,
         email: input.email,
         role: {
@@ -65,27 +87,38 @@ test('cashier tokens are denied on owner-only category and user routes', async (
             password: 'rahasia123',
             role: 'cashier'
         });
-        const unauthenticatedRegistration = await fetch(`${baseUrl}/api/auth/owner/register`, {
+        const ownerRegistration = await fetch(`${baseUrl}/api/auth/owner/register`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: ownerRegistrationBody
         });
-        assert.equal(unauthenticatedRegistration.status, 401);
+        assert.equal(ownerRegistration.status, 201);
+        assert.equal((await ownerRegistration.json()).data.role.name, 'owner');
 
-        const cashierRegistration = await fetch(`${baseUrl}/api/auth/owner/register`, {
+        const duplicateOwnerRegistration = await fetch(`${baseUrl}/api/auth/owner/register`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: ownerRegistrationBody
+        });
+        assert.equal(duplicateOwnerRegistration.status, 409);
+
+        const cashierOwnerRegistration = await fetch(`${baseUrl}/api/auth/owner/register`, {
             method: 'POST',
             headers: { ...cashierHeaders, 'Content-Type': 'application/json' },
             body: ownerRegistrationBody
         });
-        assert.equal(cashierRegistration.status, 403);
+        assert.equal(cashierOwnerRegistration.status, 403);
 
-        const ownerRegistration = await fetch(`${baseUrl}/api/auth/owner/register`, {
+        const authenticatedOwnerRegistration = await fetch(`${baseUrl}/api/auth/owner/register`, {
             method: 'POST',
-            headers: { Authorization: 'Bearer owner-token', 'Content-Type': 'application/json' },
+            headers: {
+                Authorization: 'Bearer owner-token',
+                'Content-Type': 'application/json'
+            },
             body: ownerRegistrationBody
         });
-        assert.equal(ownerRegistration.status, 201);
-        assert.equal((await ownerRegistration.json()).data.role.name, 'owner');
+        assert.equal(authenticatedOwnerRegistration.status, 201);
+        assert.equal((await authenticatedOwnerRegistration.json()).data.role.name, 'owner');
 
         const cashierUsers = await fetch(`${baseUrl}/api/users`, { headers: cashierHeaders });
         assert.equal(cashierUsers.status, 403);
@@ -99,6 +132,7 @@ test('cashier tokens are denied on owner-only category and user routes', async (
     } finally {
         authService.authenticate = originalAuthenticate;
         authService.loginOwner = originalOwnerLogin;
+        userService.createInitialOwner = originalCreateInitialOwner;
         userService.create = originalCreateUser;
         await new Promise<void>((resolve, reject) => {
             server.close((error) => (error ? reject(error) : resolve()));

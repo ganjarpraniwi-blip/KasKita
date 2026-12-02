@@ -1,7 +1,7 @@
 import bcrypt from 'bcryptjs';
 import type { Prisma } from '@prisma/client';
 
-import type { CreateUserInput, UpdateUserInput } from './user.dto.js';
+import type { CreateOwnerInput, CreateUserInput, UpdateUserInput } from './user.dto.js';
 import { UserRepository } from './user.repository.js';
 
 export class UserService {
@@ -18,6 +18,15 @@ export class UserService {
             email: input.email,
             password,
             role: input.role
+        });
+    }
+
+    async createInitialOwner(input: CreateOwnerInput) {
+        const password = await bcrypt.hash(input.password, 12);
+        return this.userRepository.createInitialOwner({
+            name: input.name,
+            email: input.email,
+            password
         });
     }
 

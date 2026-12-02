@@ -18,6 +18,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  bool _ownerLogin = false;
 
   @override
   void dispose() {
@@ -35,12 +36,13 @@ class _LoginScreenState extends State<LoginScreen> {
 
       bool success = await authController.login(
         _emailController.text.trim(),
-        _passwordController.text.trim(),
+        _passwordController.text,
         (errorMessage) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(errorMessage), backgroundColor: Colors.red),
           );
         },
+        ownerOnly: _ownerLogin,
       );
 
       if (success && mounted) {
@@ -92,6 +94,18 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   const SizedBox(height: 40),
+                  Center(
+                    child: SegmentedButton<bool>(
+                      segments: const [
+                        ButtonSegment(value: false, label: Text('Kasir')),
+                        ButtonSegment(value: true, label: Text('Owner')),
+                      ],
+                      selected: {_ownerLogin},
+                      onSelectionChanged: (selection) =>
+                          setState(() => _ownerLogin = selection.first),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
                   CustomTextField(
                     controller: _emailController,
                     label: 'Email',
@@ -147,6 +161,19 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 8),
+                  Center(
+                    child: TextButton(
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              const RegisterScreen(isOwnerRegistration: true),
+                        ),
+                      ),
+                      child: const Text('Daftarkan owner pertama'),
+                    ),
                   ),
                 ],
               ),

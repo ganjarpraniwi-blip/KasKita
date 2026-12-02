@@ -8,6 +8,10 @@ export class CategoryService {
         return this.categoryRepository.findAll();
     }
 
+    getTypes() {
+        return this.categoryRepository.findTypes();
+    }
+
     create(input: CategoryInput) {
         return this.categoryRepository.create(input);
     }

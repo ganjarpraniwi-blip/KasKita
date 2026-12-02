@@ -9,6 +9,15 @@ export const getCategories: RequestHandler = async (_req, res) => {
     sendSuccess(res, 200, 'Berhasil mengambil data kategori.', await categoryService.getAll());
 };
 
+export const getTransactionTypes: RequestHandler = async (_req, res) => {
+    sendSuccess(
+        res,
+        200,
+        'Berhasil mengambil jenis transaksi.',
+        await categoryService.getTypes()
+    );
+};
+
 export const createCategory: RequestHandler = async (req, res) => {
     const category = await categoryService.create(parseCategoryInput(req.body));
     sendSuccess(res, 201, 'Kategori berhasil ditambahkan.', category);

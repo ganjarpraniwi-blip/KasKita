@@ -5,6 +5,7 @@ import { parseLogin, parseRegistration } from './auth.dto.js';
 import { userService } from '../users/user.service.js';
 import { parseCreateOwner } from '../users/user.dto.js';
 import { sendSuccess } from '../../utils/response.js';
+import { HttpError } from '../../utils/http-error.js';
 
 export const register: RequestHandler = async (req, res) => {
     const user = await authService.register(parseRegistration(req.body));
@@ -32,6 +33,13 @@ export const ownerLogin: RequestHandler = async (req, res) => {
 };
 
 export const ownerRegister: RequestHandler = async (req, res) => {
-    const user = await userService.create(parseCreateOwner(req.body));
+    if (req.user && req.user.role !== 'owner') {
+        throw new HttpError(403, 'Akses tidak diizinkan.');
+    }
+
+    const input = parseCreateOwner(req.body);
+    const user = req.user
+        ? await userService.create({ ...input, role: 'owner' })
+        : await userService.createInitialOwner(input);
     sendSuccess(res, 201, 'Registrasi akun owner berhasil.', user);
 };

@@ -15,6 +15,13 @@ const categorySelect = {
 } satisfies Prisma.CategorySelect;
 
 export class CategoryRepository {
+    findTypes() {
+        return prisma.transactionType.findMany({
+            select: { id: true, name: true, description: true },
+            orderBy: { id: 'asc' }
+        });
+    }
+
     findAll() {
         return prisma.category.findMany({
             select: categorySelect,

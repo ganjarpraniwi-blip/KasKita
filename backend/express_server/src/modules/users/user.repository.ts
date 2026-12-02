@@ -2,7 +2,7 @@ import type { Prisma } from '@prisma/client';
 
 import { prisma } from '../../config/database.js';
 import { HttpError } from '../../utils/http-error.js';
-import type { UserRole } from './user.dto.js';
+import type { CreateOwnerInput, UserRole } from './user.dto.js';
 
 const publicUserSelect = {
     id: true,
@@ -65,6 +65,39 @@ export class UserRepository {
                 select: publicUserSelect
             });
         });
+    }
+
+    async createInitialOwner(data: CreateOwnerInput) {
+        return prisma.$transaction(async (transaction) => {
+            const existingOwnerCount = await transaction.user.count({
+                where: { role: { name: 'owner' } }
+            });
+            if (existingOwnerCount > 0) {
+                throw new HttpError(409, 'Akun owner sudah terdaftar. Silakan login.');
+            }
+
+            let ownerRole = await transaction.role.findUnique({
+                where: { name: 'owner' }
+            });
+            if (!ownerRole) {
+                ownerRole = await transaction.role.create({
+                    data: {
+                        name: 'owner',
+                        description: 'Administrator with full access'
+                    }
+                });
+            }
+
+            return transaction.user.create({
+                data: {
+                    name: data.name,
+                    email: data.email,
+                    password: data.password,
+                    roleId: ownerRole.id
+                },
+                select: publicUserSelect
+            });
+        }, { isolationLevel: 'Serializable' });
     }
 
     async update(id: number, data: Prisma.UserUpdateInput, nextRole?: UserRole) {

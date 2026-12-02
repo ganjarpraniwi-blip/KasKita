@@ -6,6 +6,17 @@ import 'api_client.dart';
 class CategoryService {
   final ApiClient _apiClient = ApiClient.instance;
 
+  Future<List<CategoryTypeModel>> getCategoryTypes() async {
+    final response = await _apiClient.get('categories/types');
+    final body = jsonDecode(response.body) as Map<String, dynamic>;
+    if (response.statusCode != 200) {
+      throw Exception(body['message'] ?? 'Gagal memuat jenis transaksi');
+    }
+    return (body['data'] as List<dynamic>)
+        .map((item) => CategoryTypeModel.fromJson(item as Map<String, dynamic>))
+        .toList();
+  }
+
   // Ambil semua daftar kategori
   Future<List<CategoryModel>> getCategories() async {
     try {
@@ -26,12 +37,12 @@ class CategoryService {
   }
 
   // Tambah kategori baru (Khusus Owner)
-  Future<Map<String, dynamic>> createCategory(String name, String type) async {
+  Future<Map<String, dynamic>> createCategory(String name, int typeId) async {
     try {
       final response = await _apiClient.postJson('categories', {
-          'name': name,
-          'type': type, // 'income' atau 'expense'
-        });
+        'name': name,
+        'typeId': typeId,
+      });
 
       final data = jsonDecode(response.body);
 
@@ -55,13 +66,13 @@ class CategoryService {
   Future<Map<String, dynamic>> updateCategory(
     int id,
     String name,
-    String type,
+    int typeId,
   ) async {
     try {
-      final response = await _apiClient.putJson(
-        'categories/$id',
-        {'name': name, 'type': type},
-      );
+      final response = await _apiClient.putJson('categories/$id', {
+        'name': name,
+        'typeId': typeId,
+      });
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       if (response.statusCode == 200) {
         return {

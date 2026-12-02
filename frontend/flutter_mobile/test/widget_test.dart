@@ -1,4 +1,6 @@
 import 'package:flutter_mobile/models/transaction_model.dart';
+import 'package:flutter_mobile/models/category_model.dart';
+import 'package:flutter_mobile/models/user_model.dart';
 import 'package:flutter_mobile/widgets/summary_card.dart';
 import 'package:flutter_mobile/widgets/transaction_item_card.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -51,10 +53,7 @@ void main() {
                   totalIncome: 2500000,
                   totalExpense: 1000000,
                 ),
-                TransactionItemCard(
-                  transaction: transaction,
-                  onDelete: () {},
-                ),
+                TransactionItemCard(transaction: transaction, onDelete: () {}),
               ],
             ),
           ),
@@ -83,5 +82,30 @@ void main() {
     expect(transaction.amount, 12500.5);
     expect(transaction.categoryName, 'Belanja');
     expect(transaction.categoryType, 'expense');
+  });
+
+  test('category model reads nested transaction type from the API', () {
+    final category = CategoryModel.fromJson({
+      'id': 8,
+      'name': 'Belanja bahan',
+      'typeId': 2,
+      'createdAt': '2026-11-27T10:00:00.000Z',
+      'transactionType': {'id': 2, 'name': 'expense'},
+    });
+
+    expect(category.id, 8);
+    expect(category.typeId, 2);
+    expect(category.type, 'expense');
+  });
+
+  test('user model reads role objects from owner user API', () {
+    final user = UserModel.fromJson({
+      'id': 3,
+      'name': 'Pemilik',
+      'email': 'owner@example.com',
+      'role': {'id': 1, 'name': 'owner'},
+    });
+
+    expect(user.role, 'owner');
   });
 }

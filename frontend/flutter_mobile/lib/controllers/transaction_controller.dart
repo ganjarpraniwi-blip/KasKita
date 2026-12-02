@@ -53,6 +53,7 @@ class TransactionController extends ChangeNotifier {
   Future<bool> addTransaction({
     required int categoryId,
     required double amount,
+    required DateTime transactionDate,
     String? description,
     XFile? receiptImage,
     required Function(String, bool) onFinished,
@@ -65,6 +66,7 @@ class TransactionController extends ChangeNotifier {
       result = await _transactionService.createTransaction(
         categoryId: categoryId,
         amount: amount,
+        transactionDate: transactionDate,
         description: description,
         receiptImage: receiptImage,
       );
@@ -87,6 +89,7 @@ class TransactionController extends ChangeNotifier {
     required int id,
     required int categoryId,
     required double amount,
+    required DateTime transactionDate,
     String? description,
     XFile? receiptImage,
     required Function(String, bool) onFinished,
@@ -99,6 +102,7 @@ class TransactionController extends ChangeNotifier {
         id: id,
         categoryId: categoryId,
         amount: amount,
+        transactionDate: transactionDate,
         description: description,
         receiptImage: receiptImage,
       );

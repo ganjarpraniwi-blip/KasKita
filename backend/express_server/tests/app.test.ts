@@ -23,6 +23,9 @@ test('API root, protected routes, and not-found responses work without database 
         const protectedRoute = await fetch(`${baseUrl}/api/transactions`);
         assert.equal(protectedRoute.status, 401);
 
+        const categoryTypes = await fetch(`${baseUrl}/api/categories/types`);
+        assert.equal(categoryTypes.status, 401);
+
         const missing = await fetch(`${baseUrl}/not-found`);
         assert.equal(missing.status, 404);
     } finally {

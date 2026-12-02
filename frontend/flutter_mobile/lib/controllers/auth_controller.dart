@@ -15,7 +15,6 @@ class AuthController extends ChangeNotifier {
   UserModel? get currentUser => _currentUser;
   bool get isLoading => _isLoading;
 
-  // Cek apakah user sedang login saat aplikasi pertama kali dibuka
   Future<void> checkLoginStatus() async {
     final prefs = await SharedPreferences.getInstance();
     final userStr = prefs.getString('user');
@@ -27,39 +26,38 @@ class AuthController extends ChangeNotifier {
     }
   }
 
-  // Proses Login
   Future<bool> login(
     String email,
     String password,
-    Function(String) onError,
-  ) async {
+    Function(String) onError, {
+    bool ownerOnly = false,
+  }) async {
     _isLoading = true;
     notifyListeners();
 
     late final Map<String, dynamic> result;
     try {
-      result = await _authService.login(email, password);
+      result = await _authService.login(email, password, ownerOnly: ownerOnly);
     } finally {
       _isLoading = false;
       notifyListeners();
     }
 
-    if (result['success']) {
+    if (result['success'] == true) {
       final prefs = await SharedPreferences.getInstance();
       final userStr = prefs.getString('user');
       if (userStr != null) {
         _currentUser = UserModel.fromJson(
           jsonDecode(userStr) as Map<String, dynamic>,
         );
+        notifyListeners();
       }
       return true;
-    } else {
-      onError(result['message']);
-      return false;
     }
+    onError(result['message']?.toString() ?? 'Login gagal.');
+    return false;
   }
 
-  // Proses Register
   Future<bool> register(
     String name,
     String email,
@@ -77,11 +75,35 @@ class AuthController extends ChangeNotifier {
       notifyListeners();
     }
 
-    onFinished(result['message'], result['success']);
-    return result['success'];
+    onFinished(
+      result['message']?.toString() ?? 'Registrasi gagal.',
+      result['success'] == true,
+    );
+    return result['success'] == true;
   }
 
-  // Proses Logout
+  Future<bool> registerOwner(
+    String name,
+    String email,
+    String password,
+    Function(String, bool) onFinished,
+  ) async {
+    _isLoading = true;
+    notifyListeners();
+    late final Map<String, dynamic> result;
+    try {
+      result = await _authService.registerOwner(name, email, password);
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+    onFinished(
+      result['message']?.toString() ?? 'Pendaftaran owner gagal.',
+      result['success'] == true,
+    );
+    return result['success'] == true;
+  }
+
   Future<void> logout() async {
     await _authService.logout();
     _currentUser = null;

@@ -20,8 +20,8 @@ class _CategoryFormScreenState extends State<CategoryFormScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
 
-  // Contoh tipe kategori: 'income' (pemasukan) atau 'expense' (pengeluaran)
   String _selectedType = 'expense';
+  int? _selectedTypeId;
 
   @override
   void initState() {
@@ -32,7 +32,13 @@ class _CategoryFormScreenState extends State<CategoryFormScreen> {
       _selectedType = widget
           .category!
           .type; // Pastikan model kategori memiliki properti 'type'
+      _selectedTypeId = widget.category!.typeId;
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<CategoryController>().fetchTypes();
+      }
+    });
   }
 
   @override
@@ -43,6 +49,14 @@ class _CategoryFormScreenState extends State<CategoryFormScreen> {
 
   void _handleSave() async {
     if (_formKey.currentState!.validate()) {
+      final typeId = _selectedTypeId;
+      if (typeId == null) {
+        _showSnackBar(
+          'Jenis transaksi belum tersedia dari backend.',
+          Colors.red,
+        );
+        return;
+      }
       final categoryController = Provider.of<CategoryController>(
         context,
         listen: false,
@@ -53,7 +67,7 @@ class _CategoryFormScreenState extends State<CategoryFormScreen> {
         // Logika Tambah Kategori Baru
         success = await categoryController.addCategory(
           _nameController.text.trim(),
-          _selectedType,
+          typeId,
           (message, succeeded) {
             if (!succeeded) _showSnackBar(message, Colors.red);
           },
@@ -63,7 +77,7 @@ class _CategoryFormScreenState extends State<CategoryFormScreen> {
         success = await categoryController.updateCategory(
           widget.category!.id, // Pastikan model kategori memiliki properti 'id'
           _nameController.text.trim(),
-          _selectedType,
+          typeId,
           (message, succeeded) {
             if (!succeeded) _showSnackBar(message, Colors.red);
           },
@@ -91,6 +105,13 @@ class _CategoryFormScreenState extends State<CategoryFormScreen> {
   Widget build(BuildContext context) {
     final categoryController = Provider.of<CategoryController>(context);
     final isEdit = widget.category != null;
+    final typeIds = <String, int>{
+      for (final type in categoryController.types) type.name: type.id,
+    };
+    if (isEdit && !typeIds.containsKey(_selectedType)) {
+      typeIds[_selectedType] = widget.category!.typeId;
+    }
+    _selectedTypeId ??= typeIds[_selectedType];
 
     return Scaffold(
       appBar: AppBar(
@@ -142,22 +163,35 @@ class _CategoryFormScreenState extends State<CategoryFormScreen> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                   ),
-                  items: const [
-                    DropdownMenuItem(
-                      value: 'expense',
-                      child: Text('Pengeluaran (Expense)'),
-                    ),
-                    DropdownMenuItem(
-                      value: 'income',
-                      child: Text('Pemasukan (Income)'),
-                    ),
-                  ],
+                  items: typeIds.keys.map((type) {
+                    return DropdownMenuItem(
+                      value: type,
+                      child: Text(
+                        type == 'income'
+                            ? 'Pemasukan'
+                            : type == 'expense'
+                            ? 'Pengeluaran'
+                            : type,
+                      ),
+                    );
+                  }).toList(),
                   onChanged: (value) {
                     if (value != null) {
-                      setState(() => _selectedType = value);
+                      setState(() {
+                        _selectedType = value;
+                        _selectedTypeId = typeIds[value];
+                      });
                     }
                   },
                 ),
+                if (typeIds.isEmpty) ...[
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Jenis transaksi belum tersedia dari backend. '
+                    'Tambahkan jenis transaksi terlebih dahulu.',
+                    style: TextStyle(color: Colors.red),
+                  ),
+                ],
                 const SizedBox(height: 32),
                 CustomButton(
                   text: isEdit ? 'Simpan Perubahan' : 'Tambah Kategori',

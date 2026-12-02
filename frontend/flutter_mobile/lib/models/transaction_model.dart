@@ -6,7 +6,8 @@ class TransactionModel {
   final String? description;
   final String? receiptImage;
   final String? createdAt;
-  
+  final String? transactionDate;
+
   // Field tambahan dari hasil JOIN di backend (opsional)
   final String? userName;
   final String? categoryName;
@@ -20,6 +21,7 @@ class TransactionModel {
     this.description,
     this.receiptImage,
     this.createdAt,
+    this.transactionDate,
     this.userName,
     this.categoryName,
     this.categoryType,
@@ -34,6 +36,7 @@ class TransactionModel {
       description: json['description'],
       receiptImage: json['receipt_image'] ?? json['receiptImage'],
       createdAt: json['created_at'] ?? json['createdAt'],
+      transactionDate: json['transaction_date'] ?? json['transactionDate'],
       userName: json['user_name'] ?? json['userName'],
       categoryName: json['category_name'] ?? json['categoryName'],
       categoryType: json['category_type'] ?? json['categoryType'],
@@ -49,6 +52,7 @@ class TransactionModel {
       'description': description,
       'receipt_image': receiptImage,
       'created_at': createdAt,
+      'transaction_date': transactionDate,
     };
   }
 }

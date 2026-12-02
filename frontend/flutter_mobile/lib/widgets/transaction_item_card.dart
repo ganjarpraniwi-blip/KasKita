@@ -27,7 +27,9 @@ class TransactionItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool isIncome = transaction.categoryType == 'income';
-    final createdAt = DateTime.tryParse(transaction.createdAt ?? '');
+    final createdAt = DateTime.tryParse(
+      transaction.transactionDate ?? transaction.createdAt ?? '',
+    );
     final date = createdAt == null
         ? null
         : DateFormat('dd/MM/yyyy').format(createdAt.toLocal());
