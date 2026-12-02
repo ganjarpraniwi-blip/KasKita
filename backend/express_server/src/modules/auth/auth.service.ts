@@ -5,9 +5,31 @@ import { jwtService, type JwtService } from '../../utils/jwt.js';
 import { AuthRepository } from './auth.repository.js';
 import type { LoginInput, RegisterInput } from './auth.dto.js';
 
+interface AuthRepositoryPort {
+    findByEmail(email: string): Promise<{
+        id: number;
+        name: string;
+        email: string;
+        password: string;
+        role: { name: string };
+    } | null>;
+    createCashier(data: { name: string; email: string; password: string }): Promise<{
+        id: number;
+        name: string;
+        email: string;
+        role: string;
+    }>;
+    findById(id: number): Promise<{
+        id: number;
+        name: string;
+        email: string;
+        role: string;
+    } | null>;
+}
+
 export class AuthService {
     constructor(
-        private readonly authRepository = new AuthRepository(),
+        private readonly authRepository: AuthRepositoryPort = new AuthRepository(),
         private readonly tokenService: JwtService = jwtService
     ) {}
 
@@ -28,8 +50,20 @@ export class AuthService {
     }
 
     async login(input: LoginInput) {
+        return this.loginWithRole(input);
+    }
+
+    async loginOwner(input: LoginInput) {
+        return this.loginWithRole(input, 'owner');
+    }
+
+    private async loginWithRole(input: LoginInput, requiredRole?: 'owner') {
         const user = await this.authRepository.findByEmail(input.email);
         if (!user || !(await bcrypt.compare(input.password, user.password))) {
+            throw new HttpError(401, 'Email atau password salah.');
+        }
+
+        if (requiredRole && user.role.name !== requiredRole) {
             throw new HttpError(401, 'Email atau password salah.');
         }
 

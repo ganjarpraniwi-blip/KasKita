@@ -3,7 +3,7 @@ import type { Prisma } from '@prisma/client';
 import { prisma } from '../../config/database.js';
 import { HttpError } from '../../utils/http-error.js';
 import type { TransactionInput } from './transaction.dto.js';
-import { ReceiptRepository, type ReceiptRecord } from './receipt.repository.js';
+import { ReceiptRepository, type ReceiptRecord } from '../receipts/receipt.repository.js';
 
 const transactionInclude = {
     user: { select: { name: true } },

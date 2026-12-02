@@ -1,7 +1,7 @@
 import { TransactionRepository } from './transaction.repository.js';
 import type { TransactionInput } from './transaction.dto.js';
-import { receiptStorage, type UploadedReceiptResult } from './receipt.storage.js';
-import type { ReceiptRecord } from './receipt.repository.js';
+import { receiptStorage, type UploadedReceiptResult } from '../receipts/receipt.storage.js';
+import type { ReceiptRecord } from '../receipts/receipt.repository.js';
 import { HttpError } from '../../utils/http-error.js';
 
 export interface TransactionActor {

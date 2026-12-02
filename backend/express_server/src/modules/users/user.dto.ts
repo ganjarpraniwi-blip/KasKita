@@ -36,6 +36,16 @@ export const parseCreateUser = (body: unknown): CreateUserInput => {
     };
 };
 
+export const parseCreateOwner = (body: unknown): CreateUserInput => {
+    const input = requireObject(body);
+    return {
+        name: parseName(input.name),
+        email: parseEmail(input.email),
+        password: parsePassword(input.password, 8),
+        role: 'owner'
+    };
+};
+
 export const parseUpdateUser = (body: unknown): UpdateUserInput => {
     const input = requireObject(body);
     const update: UpdateUserInput = {};
