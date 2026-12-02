@@ -7,35 +7,67 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum UserRole {
-  owner
-  cashier
-}
-
-enum CategoryType {
-  income
-  expense
-}
-
 model User {
   id           Int           @id @default(autoincrement())
-  name         String        @db.VarChar(120)
-  email        String        @unique @db.VarChar(254)
+  name         String        @db.VarChar(255)
+  email        String        @unique @db.VarChar(255)
   password     String        @db.VarChar(255)
-  role         UserRole      @default(cashier)
-  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamp(0)
+  roleId       Int           @map("role_id")
+  createdAt    DateTime?     @map("created_at") @db.Timestamp(0)
+  role         Role          @relation(fields: [roleId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   transactions Transaction[]
 
   @@map("users")
 }
 
-model Category {
-  id           Int           @id @default(autoincrement())
-  name         String        @db.VarChar(120)
-  type         CategoryType
-  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamp(0)
-  transactions Transaction[]
+model Role {
+  id              Int               @id @default(autoincrement())
+  name            String            @unique @db.VarChar(255)
+  description     String?           @db.Text
+  createdAt       DateTime?         @map("created_at") @db.Timestamp(0)
+  users           User[]
+  rolePermissions RolePermission[]
 
+  @@map("roles")
+}
+
+model Permission {
+  id              Int              @id @default(autoincrement())
+  name            String           @unique @db.VarChar(255)
+  description     String?          @db.Text
+  rolePermissions RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       Int        @map("role_id")
+  permissionId Int        @map("permission_id")
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model TransactionType {
+  id          Int        @id @default(autoincrement())
+  name        String     @unique @db.VarChar(255)
+  description String?    @db.Text
+  categories  Category[]
+
+  @@map("transaction_types")
+}
+
+model Category {
+  id              Int             @id @default(autoincrement())
+  name            String          @db.VarChar(255)
+  typeId          Int             @map("type_id")
+  createdAt       DateTime?       @map("created_at") @db.Timestamp(0)
+  transactionType TransactionType @relation(fields: [typeId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  transactions    Transaction[]
+
+  @@unique([typeId, name], map: "categories_index_0")
   @@map("categories")
 }
 
@@ -43,27 +75,25 @@ model Transaction {
   id              Int       @id @default(autoincrement())
   userId          Int       @map("user_id")
   categoryId      Int       @map("category_id")
-  amount          Decimal   @db.Decimal(15, 2)
+  amount          Decimal   @db.Decimal(10, 2)
   description     String?   @db.Text
-  transactionDate DateTime  @default(now()) @map("transaction_date") @db.Timestamp(0)
-  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamp(0)
+  transactionDate DateTime  @db.Timestamp(0)
+  createdAt       DateTime? @map("created_at") @db.Timestamp(0)
   user            User      @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   category        Category  @relation(fields: [categoryId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   receipts        Receipt[]
 
-  @@index([userId, createdAt])
-  @@index([categoryId])
+  @@index([userId], map: "transactions_user_id_fkey")
+  @@index([categoryId], map: "transactions_category_id_fkey")
   @@map("transactions")
 }
 
 model Receipt {
   id            Int         @id @default(autoincrement())
-  transactionId Int         @map("transaction_id")
-  fileUrl       String      @map("file_url") @db.VarChar(2048)
-  publicId      String?     @map("public_id") @db.VarChar(255)
-  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamp(0)
+  transactionId Int         @unique @map("transaction_id")
+  fileUrl       String      @map("file_url") @db.VarChar(255)
+  createdAt     DateTime?   @map("created_at") @db.Timestamp(0)
   transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade, onUpdate: Cascade)
 
-  @@index([transactionId])
   @@map("receipts")
 }

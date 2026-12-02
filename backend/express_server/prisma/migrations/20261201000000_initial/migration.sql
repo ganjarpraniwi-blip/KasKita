@@ -1,60 +1,73 @@
 CREATE TABLE `users` (
-  `id` INTEGER NOT NULL AUTO_INCREMENT,
-  `name` VARCHAR(120) NOT NULL,
-  `email` VARCHAR(254) NOT NULL,
-  `password` VARCHAR(255) NOT NULL,
-  `role` ENUM('owner', 'cashier') NOT NULL DEFAULT 'cashier',
-  `created_at` TIMESTAMP(0) NOT NULL DEFAULT CURRENT_TIMESTAMP(0),
-  UNIQUE INDEX `users_email_key` (`email`),
-  PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+  `id` int PRIMARY KEY AUTO_INCREMENT,
+  `name` varchar(255) NOT NULL,
+  `email` varchar(255) UNIQUE NOT NULL,
+  `password` varchar(255) NOT NULL,
+  `role_id` int NOT NULL,
+  `created_at` timestamp
+);
+
+CREATE TABLE `roles` (
+  `id` int PRIMARY KEY AUTO_INCREMENT,
+  `name` varchar(255) UNIQUE NOT NULL,
+  `description` text,
+  `created_at` timestamp
+);
+
+CREATE TABLE `permissions` (
+  `id` int PRIMARY KEY AUTO_INCREMENT,
+  `name` varchar(255) UNIQUE NOT NULL,
+  `description` text
+);
+
+CREATE TABLE `role_permissions` (
+  `role_id` int NOT NULL,
+  `permission_id` int NOT NULL,
+  PRIMARY KEY (`role_id`, `permission_id`)
+);
+
+CREATE TABLE `transaction_types` (
+  `id` int PRIMARY KEY AUTO_INCREMENT,
+  `name` varchar(255) UNIQUE NOT NULL,
+  `description` text
+);
 
 CREATE TABLE `categories` (
-  `id` INTEGER NOT NULL AUTO_INCREMENT,
-  `name` VARCHAR(120) NOT NULL,
-  `type` ENUM('income', 'expense') NOT NULL,
-  `created_at` TIMESTAMP(0) NOT NULL DEFAULT CURRENT_TIMESTAMP(0),
-  PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+  `id` int PRIMARY KEY AUTO_INCREMENT,
+  `name` varchar(255) NOT NULL,
+  `type_id` int NOT NULL,
+  `created_at` timestamp
+);
 
 CREATE TABLE `transactions` (
-  `id` INTEGER NOT NULL AUTO_INCREMENT,
-  `user_id` INTEGER NOT NULL,
-  `category_id` INTEGER NOT NULL,
-  `amount` DECIMAL(15, 2) NOT NULL,
-  `description` TEXT NULL,
-  `transaction_date` TIMESTAMP(0) NOT NULL DEFAULT CURRENT_TIMESTAMP(0),
-  `created_at` TIMESTAMP(0) NOT NULL DEFAULT CURRENT_TIMESTAMP(0),
-  INDEX `transactions_user_id_created_at_idx` (`user_id`, `created_at`),
-  INDEX `transactions_category_id_idx` (`category_id`),
-  PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+  `id` int PRIMARY KEY AUTO_INCREMENT,
+  `user_id` int NOT NULL,
+  `category_id` int NOT NULL,
+  `amount` decimal NOT NULL,
+  `description` text,
+  `transaction_date` timestamp NOT NULL,
+  `created_at` timestamp
+);
 
 CREATE TABLE `receipts` (
-  `id` INTEGER NOT NULL AUTO_INCREMENT,
-  `transaction_id` INTEGER NOT NULL,
-  `file_url` VARCHAR(2048) NOT NULL,
-  `public_id` VARCHAR(255) NULL,
-  `created_at` TIMESTAMP(0) NOT NULL DEFAULT CURRENT_TIMESTAMP(0),
-  INDEX `receipts_transaction_id_idx` (`transaction_id`),
-  PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+  `id` int PRIMARY KEY AUTO_INCREMENT,
+  `transaction_id` int UNIQUE NOT NULL,
+  `file_url` varchar(255) NOT NULL,
+  `created_at` timestamp
+);
 
-ALTER TABLE `transactions`
-  ADD CONSTRAINT `transactions_user_id_fkey`
-  FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
-  ON DELETE RESTRICT ON UPDATE CASCADE;
+CREATE UNIQUE INDEX `categories_index_0` ON `categories` (`type_id`, `name`);
 
-ALTER TABLE `transactions`
-  ADD CONSTRAINT `transactions_category_id_fkey`
-  FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`)
-  ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `users` ADD FOREIGN KEY (`role_id`) REFERENCES `roles` (`id`);
 
-ALTER TABLE `receipts`
-  ADD CONSTRAINT `receipts_transaction_id_fkey`
-  FOREIGN KEY (`transaction_id`) REFERENCES `transactions` (`id`)
-  ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE `role_permissions` ADD FOREIGN KEY (`role_id`) REFERENCES `roles` (`id`);
 
-ALTER TABLE `transactions`
-  ADD CONSTRAINT `transactions_amount_positive_check`
-  CHECK (`amount` > 0);
+ALTER TABLE `role_permissions` ADD FOREIGN KEY (`permission_id`) REFERENCES `permissions` (`id`);
+
+ALTER TABLE `categories` ADD FOREIGN KEY (`type_id`) REFERENCES `transaction_types` (`id`);
+
+ALTER TABLE `transactions` ADD FOREIGN KEY (`user_id`) REFERENCES `users` (`id`);
+
+ALTER TABLE `transactions` ADD FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`);
+
+ALTER TABLE `receipts` ADD FOREIGN KEY (`transaction_id`) REFERENCES `transactions` (`id`);
