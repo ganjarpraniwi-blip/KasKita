@@ -34,7 +34,7 @@ class TransactionService {
   // Tambah transaksi baru (mendukung upload gambar nota via multipart/form-data)
   Future<Map<String, dynamic>> createTransaction({
     required int categoryId,
-    required double amount,
+    required int amount,
     required DateTime transactionDate,
     String? description,
     XFile? receiptImage,
@@ -86,7 +86,7 @@ class TransactionService {
   Future<Map<String, dynamic>> updateTransaction({
     required int id,
     required int categoryId,
-    required double amount,
+    required int amount,
     required DateTime transactionDate,
     String? description,
     XFile? receiptImage,
