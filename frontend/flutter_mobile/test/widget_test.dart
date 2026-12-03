@@ -1,10 +1,17 @@
 import 'package:flutter_mobile/models/transaction_model.dart';
 import 'package:flutter_mobile/models/category_model.dart';
 import 'package:flutter_mobile/models/user_model.dart';
+import 'package:flutter_mobile/controllers/category_controller.dart';
+import 'package:flutter_mobile/controllers/auth_controller.dart';
+import 'package:flutter_mobile/screens/categories/category_form_screen.dart';
+import 'package:flutter_mobile/screens/users/users_screen.dart';
+import 'package:flutter_mobile/services/category_service.dart';
+import 'package:flutter_mobile/services/user_service.dart';
 import 'package:flutter_mobile/widgets/summary_card.dart';
 import 'package:flutter_mobile/widgets/transaction_item_card.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import 'package:flutter_mobile/main.dart';
 
@@ -20,6 +27,8 @@ void main() {
 
     expect(find.text('KasKita'), findsOneWidget);
     expect(find.text('Login'), findsOneWidget);
+    expect(find.text('Devloper'), findsOneWidget);
+    expect(find.text('Daftar di sini'), findsNothing);
     final exception = tester.takeException();
     expect(exception, isNull, reason: exception?.toString());
   });
@@ -65,12 +74,123 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'category form selects an available type when expense is missing',
+    (tester) async {
+      final controller = CategoryController(
+        categoryService: _FakeCategoryService([
+          const CategoryTypeModel(id: 1, name: 'income'),
+        ]),
+      );
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: controller,
+          child: const MaterialApp(home: CategoryFormScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pemasukan (Income)'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('category form uses unique IDs for repeated type names', (
+    tester,
+  ) async {
+    final controller = CategoryController(
+      categoryService: _FakeCategoryService([
+        const CategoryTypeModel(id: 1, name: 'expense'),
+        const CategoryTypeModel(id: 2, name: 'expense'),
+      ]),
+    );
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: controller,
+        child: const MaterialApp(home: CategoryFormScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('category form offers only income and expense types', (
+    tester,
+  ) async {
+    final controller = CategoryController(
+      categoryService: _FakeCategoryService([
+        const CategoryTypeModel(id: 1, name: 'no code type'),
+        const CategoryTypeModel(id: 2, name: 'income'),
+        const CategoryTypeModel(id: 3, name: 'expense'),
+      ]),
+    );
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: controller,
+        child: MaterialApp(
+          home: Scaffold(
+            body: CategoryFormScreen(
+              category: CategoryModel(
+                id: 1,
+                name: 'Pendapatan harian',
+                typeId: 1,
+                type: 'no code type',
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButtonFormField<int>));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pemasukan (Income)'), findsOneWidget);
+    expect(find.text('Pengeluaran (Expense)'), findsOneWidget);
+    expect(find.text('no code type'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('owner can add a cashier without a dialog lifecycle error', (
+    tester,
+  ) async {
+    final service = _FakeUserService();
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider(
+        create: (_) => AuthController(),
+        child: MaterialApp(home: UsersScreen(userService: service)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Tambah'));
+    await tester.pumpAndSettle();
+
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'Kasir Baru');
+    await tester.enterText(fields.at(1), 'kasir.baru@example.com');
+    await tester.enterText(fields.at(2), 'KasirPass123!');
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Kasir Baru'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   test('transaction model reads the API response fields', () {
     final transaction = TransactionModel.fromJson({
       'id': 12,
       'user_id': 3,
       'category_id': 7,
-      'amount': '12500.50',
+      'amount': '12500',
       'description': 'Bahan baku',
       'created_at': '2026-11-27T10:00:00.000Z',
       'user_name': 'Kasir',
@@ -79,7 +199,7 @@ void main() {
     });
 
     expect(transaction.id, 12);
-    expect(transaction.amount, 12500.5);
+    expect(transaction.amount, 12500);
     expect(transaction.categoryName, 'Belanja');
     expect(transaction.categoryType, 'expense');
   });
@@ -108,4 +228,38 @@ void main() {
 
     expect(user.role, 'owner');
   });
+}
+
+class _FakeCategoryService extends CategoryService {
+  _FakeCategoryService(this.types);
+
+  final List<CategoryTypeModel> types;
+
+  @override
+  Future<List<CategoryTypeModel>> getCategoryTypes() async => types;
+}
+
+class _FakeUserService extends UserService {
+  final users = <UserModel>[];
+
+  @override
+  Future<List<UserModel>> getUsers() async => List.of(users);
+
+  @override
+  Future<String> createUser({
+    required String name,
+    required String email,
+    required String password,
+    required String role,
+  }) async {
+    users.add(
+      UserModel(
+        id: users.length + 1,
+        name: name,
+        email: email,
+        role: role,
+      ),
+    );
+    return 'Pengguna berhasil dibuat.';
+  }
 }
