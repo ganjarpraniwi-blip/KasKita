@@ -33,7 +33,11 @@ export class TransactionService {
         }
 
         try {
-            return await this.transactionRepository.create(actor.id, input, receiptRecord);
+            const userId =
+                actor.role.toLowerCase() === 'devloper' && input.userId
+                    ? input.userId
+                    : actor.id;
+            return await this.transactionRepository.create(userId, input, receiptRecord);
         } catch (error) {
             if (uploaded) {
                 await this.cleanupFailedUpload(uploaded.publicId);
@@ -62,7 +66,16 @@ export class TransactionService {
         }
 
         try {
-            return await this.transactionRepository.update(id, actor, input, receiptRecord);
+            const updated = await this.transactionRepository.update(id, actor, input, receiptRecord);
+            if (uploaded && existing.receipts.length > 0) {
+                const cleanupWarning = await this.storage.deleteFileUrls(
+                    existing.receipts.map((receipt) => receipt.fileUrl)
+                );
+                if (cleanupWarning) {
+                    console.warn('Receipt was replaced but its previous asset could not be removed.');
+                }
+            }
+            return updated;
         } catch (error) {
             if (uploaded) {
                 await this.cleanupFailedUpload(uploaded.publicId);
@@ -72,8 +85,11 @@ export class TransactionService {
     }
 
     async delete(id: number, actor: TransactionActor) {
-        await this.transactionRepository.delete(id, actor);
-        return { cleanupWarning: false };
+        const transaction = await this.transactionRepository.delete(id, actor);
+        const cleanupWarning = await this.storage.deleteFileUrls(
+            transaction.receipts.map((receipt) => receipt.fileUrl)
+        );
+        return { cleanupWarning };
     }
 
     private async cleanupFailedUpload(publicId: string): Promise<void> {
