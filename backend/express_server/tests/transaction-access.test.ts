@@ -7,6 +7,10 @@ test('cashier transaction access is restricted to their own user ID', () => {
     assert.deepEqual(transactionAccessFilter({ id: 21, role: 'cashier' }), { userId: 21 });
 });
 
-test('owner transaction access includes all users', () => {
-    assert.deepEqual(transactionAccessFilter({ id: 1, role: 'owner' }), {});
+test('developer transaction access includes all users', () => {
+    assert.deepEqual(transactionAccessFilter({ id: 1, role: 'Devloper' }), {});
+});
+
+test('owner transaction access stays restricted to their own user ID', () => {
+    assert.deepEqual(transactionAccessFilter({ id: 1, role: 'owner' }), { userId: 1 });
 });

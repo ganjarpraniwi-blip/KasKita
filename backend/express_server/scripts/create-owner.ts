@@ -20,16 +20,15 @@ const createInitialOwner = async (): Promise<void> => {
 
     if (!rawName || !rawEmail || !password) {
         throw new Error(
-            'Usage: set OWNER_PASSWORD, then run npm run create-owner -- "Owner Name" owner@example.com'
+            'Usage: set OWNER_PASSWORD, then run npm run db:create-owner -- "Owner Name" owner@example.com'
         );
     }
 
-    // Catatan: Jika DTO masih menggunakan string role, kita sesuaikan atau tangani roleId di sini
     const input = parseCreateUser({
         name: rawName,
         email: rawEmail,
         password,
-        role: 'owner' // nanti bisa disesuaikan dengan struktur DTO baru jika perlu
+        role: 'owner'
     });
 
     if (Buffer.byteLength(input.password, 'utf8') < 12) {
@@ -39,12 +38,10 @@ const createInitialOwner = async (): Promise<void> => {
     const passwordHash = await bcrypt.hash(input.password, 12);
 
     const owner = await prisma.$transaction(async (transaction: Prisma.TransactionClient) => {
-        // 1. Cari atau pastikan role 'owner' ada di tabel roles
         let ownerRole = await transaction.role.findUnique({
             where: { name: 'owner' }
         });
 
-        // Jika role owner belum ada di database, kita buat secara otomatis
         if (!ownerRole) {
             ownerRole = await transaction.role.create({
                 data: {
@@ -54,7 +51,6 @@ const createInitialOwner = async (): Promise<void> => {
             });
         }
 
-        // 2. Cek apakah sudah ada user yang menggunakan role owner
         const existingOwnerCount = await transaction.user.count({ 
             where: { roleId: ownerRole.id } 
         });
@@ -63,7 +59,6 @@ const createInitialOwner = async (): Promise<void> => {
             throw new Error('An owner already exists; refusing to create another bootstrap owner.');
         }
 
-        // 3. Buat user baru dengan relasi roleId
         return transaction.user.create({
             data: {
                 name: input.name,

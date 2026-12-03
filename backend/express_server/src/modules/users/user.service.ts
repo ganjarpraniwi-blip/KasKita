@@ -1,17 +1,26 @@
 import bcrypt from 'bcryptjs';
 import type { Prisma } from '@prisma/client';
 
-import type { CreateOwnerInput, CreateUserInput, UpdateUserInput } from './user.dto.js';
+import type { CreateUserInput, UpdateUserInput } from './user.dto.js';
 import { UserRepository } from './user.repository.js';
+import { HttpError } from '../../utils/http-error.js';
 
 export class UserService {
     constructor(private readonly userRepository = new UserRepository()) {}
 
-    getAll() {
-        return this.userRepository.findAll();
+    getAll(actorRole: string) {
+        return this.userRepository.findAll(actorRole);
     }
 
-    async create(input: CreateUserInput) {
+    getById(id: number, actorRole: string) {
+        return this.userRepository.findById(id, actorRole);
+    }
+
+    async create(input: CreateUserInput, actorRole: string) {
+        if (actorRole.toLowerCase() === 'owner' && input.role !== 'cashier') {
+            throw new HttpError(403, 'Owner hanya dapat membuat akun cashier.');
+        }
+
         const password = await bcrypt.hash(input.password, 12);
         return this.userRepository.create({
             name: input.name,
@@ -21,16 +30,7 @@ export class UserService {
         });
     }
 
-    async createInitialOwner(input: CreateOwnerInput) {
-        const password = await bcrypt.hash(input.password, 12);
-        return this.userRepository.createInitialOwner({
-            name: input.name,
-            email: input.email,
-            password
-        });
-    }
-
-    async update(id: number, input: UpdateUserInput) {
+    async update(id: number, input: UpdateUserInput, actorRole: string) {
         const data: Prisma.UserUpdateInput = {
             ...(input.name !== undefined ? { name: input.name } : {}),
             ...(input.email !== undefined ? { email: input.email } : {}),
@@ -41,11 +41,11 @@ export class UserService {
             data.password = await bcrypt.hash(input.password, 12);
         }
 
-        return this.userRepository.update(id, data, input.role);
+        return this.userRepository.update(id, data, input.role, actorRole);
     }
 
-    delete(id: number, actorId: number) {
-        return this.userRepository.delete(id, actorId);
+    delete(id: number, actorId: number, actorRole: string) {
+        return this.userRepository.delete(id, actorId, actorRole);
     }
 }
 

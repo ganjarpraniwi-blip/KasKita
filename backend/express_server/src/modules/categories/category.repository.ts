@@ -15,8 +15,17 @@ const categorySelect = {
 } satisfies Prisma.CategorySelect;
 
 export class CategoryRepository {
-    findTypes() {
+    async findTypes() {
+        await prisma.transactionType.createMany({
+            data: [
+                { name: 'income', description: 'Pemasukan' },
+                { name: 'expense', description: 'Pengeluaran' }
+            ],
+            skipDuplicates: true
+        });
+
         return prisma.transactionType.findMany({
+            where: { name: { in: ['income', 'expense'] } },
             select: { id: true, name: true, description: true },
             orderBy: { id: 'asc' }
         });
@@ -26,6 +35,13 @@ export class CategoryRepository {
         return prisma.category.findMany({
             select: categorySelect,
             orderBy: { id: 'asc' }
+        });
+    }
+
+    findById(id: number) {
+        return prisma.category.findUnique({
+            where: { id },
+            select: categorySelect
         });
     }
 

@@ -55,6 +55,14 @@ class _AccountScreenState extends State<AccountScreen> {
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthController>().currentUser;
+    final role = user?.role?.toLowerCase();
+    final canManageUsers = role == 'owner' || role == 'devloper';
+    final roleLabel = switch (role) {
+      'owner' => 'Owner',
+      'devloper' => 'Devloper',
+      _ => 'Kasir',
+    };
+
     return Scaffold(
       appBar: AppBar(title: const Text('Akun & koneksi')),
       body: ListView(
@@ -65,7 +73,7 @@ class _AccountScreenState extends State<AccountScreen> {
               leading: const CircleAvatar(child: Icon(Icons.person_outline)),
               title: Text(user?.name ?? 'Pengguna'),
               subtitle: Text(
-                '${user?.email ?? ''}\n${user?.role == 'owner' ? 'Owner' : 'Kasir'}',
+                '${user?.email ?? ''}\n$roleLabel',
               ),
               isThreeLine: true,
             ),
@@ -96,7 +104,7 @@ class _AccountScreenState extends State<AccountScreen> {
             onPressed: _isLoading ? null : _saveUrl,
             child: const Text('Simpan alamat API'),
           ),
-          if (user?.role == 'owner') ...[
+          if (canManageUsers) ...[
             const SizedBox(height: 24),
             OutlinedButton.icon(
               onPressed: () => Navigator.push(

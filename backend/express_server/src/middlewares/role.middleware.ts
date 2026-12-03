@@ -7,11 +7,9 @@ export const requireRole = (...roles: string[]): RequestHandler => (req, _res, n
         return;
     }
 
-    const userRoleName = typeof req.user.role === 'string' 
-        ? req.user.role 
-        : (req.user.role as { name?: string })?.name;
+    const userRoleName = req.user.role.toLowerCase();
 
-    if (!userRoleName || !roles.includes(userRoleName)) {
+    if (!roles.some((role) => role.toLowerCase() === userRoleName)) {
         next(new HttpError(403, 'Akses tidak diizinkan.'));
         return;
     }
@@ -20,3 +18,5 @@ export const requireRole = (...roles: string[]): RequestHandler => (req, _res, n
 };
 
 export const requireOwner = requireRole('owner');
+export const requireOwnerOrDeveloper = requireRole('owner', 'devloper');
+export const requireCashierOrDeveloper = requireRole('cashier', 'devloper');

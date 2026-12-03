@@ -52,7 +52,7 @@ class TransactionController extends ChangeNotifier {
   // Tambah transaksi baru (mendukung upload gambar nota)
   Future<bool> addTransaction({
     required int categoryId,
-    required double amount,
+    required int amount,
     required DateTime transactionDate,
     String? description,
     XFile? receiptImage,
@@ -88,7 +88,7 @@ class TransactionController extends ChangeNotifier {
   Future<bool> updateTransaction({
     required int id,
     required int categoryId,
-    required double amount,
+    required int amount,
     required DateTime transactionDate,
     String? description,
     XFile? receiptImage,

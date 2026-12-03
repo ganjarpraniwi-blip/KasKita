@@ -2,6 +2,7 @@ import type { RequestHandler } from 'express';
 
 import { categoryService } from './category.service.js';
 import { parseCategoryInput } from './category.dto.js';
+import { HttpError } from '../../utils/http-error.js';
 import { parseId } from '../../utils/validation.js';
 import { sendSuccess } from '../../utils/response.js';
 
@@ -16,6 +17,15 @@ export const getTransactionTypes: RequestHandler = async (_req, res) => {
         'Berhasil mengambil jenis transaksi.',
         await categoryService.getTypes()
     );
+};
+
+export const getCategory: RequestHandler = async (req, res) => {
+    const category = await categoryService.getById(parseId(req.params.id));
+    if (!category) {
+        throw new HttpError(404, 'Kategori tidak ditemukan.');
+    }
+
+    sendSuccess(res, 200, 'Berhasil mengambil data kategori.', category);
 };
 
 export const createCategory: RequestHandler = async (req, res) => {

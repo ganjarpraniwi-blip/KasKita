@@ -4,13 +4,10 @@ import { parseName, requireObject } from '../../utils/validation.js';
 
 export type UserRole = 'owner' | 'cashier';
 
-export interface CreateOwnerInput {
+export interface CreateUserInput {
     name: string;
     email: string;
     password: string;
-}
-
-export interface CreateUserInput extends CreateOwnerInput {
     role: UserRole;
 }
 
@@ -36,15 +33,6 @@ export const parseCreateUser = (body: unknown): CreateUserInput => {
         email: parseEmail(input.email),
         password: parsePassword(input.password, 8),
         role: parseRole(input.role)
-    };
-};
-
-export const parseCreateOwner = (body: unknown): CreateOwnerInput => {
-    const input = requireObject(body);
-    return {
-        name: parseName(input.name),
-        email: parseEmail(input.email),
-        password: parsePassword(input.password, 8)
     };
 };
 

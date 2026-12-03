@@ -1,83 +1,130 @@
 import assert from 'node:assert/strict';
-import bcrypt from 'bcryptjs';
+import { once } from 'node:events';
 import test from 'node:test';
-import type { Prisma } from '@prisma/client';
 
-import { AuthService } from '../src/modules/auth/auth.service.js';
-import type { JwtService } from '../src/utils/jwt.js';
-import { HttpError } from '../src/utils/http-error.js';
+process.env.DATABASE_URL = 'mysql://test:test@127.0.0.1:3306/kaskita';
+process.env.JWT_SECRET = 'test-secret-with-more-than-thirty-two-bytes';
 
-const credentials = {
-    email: 'owner@example.com',
-    password: 'correct-password'
-};
+const [{ default: app }, { authService }, { developerService }, { userService }] =
+    await Promise.all([
+        import('../src/app.js'),
+        import('../src/modules/auth/auth.service.js'),
+        import('../src/modules/developer/developer.service.js'),
+        import('../src/modules/users/user.service.js')
+    ]);
 
-const createAuthService = async (roleName: 'owner' | 'cashier') => {
-    const user: Prisma.UserGetPayload<{ include: { role: true } }> = {
-        id: 1,
-        name: 'Test User',
-        email: credentials.email,
-        password: await bcrypt.hash(credentials.password, 4),
-        roleId: 1,
-        createdAt: null,
-        role: {
-            id: 1,
-            name: roleName,
-            description: null,
-            createdAt: null
-        }
+test('developer has a dedicated login and exclusive developer CRUD routes', async () => {
+    const originalAuthenticate = authService.authenticate;
+    const originalOwnerLogin = authService.loginOwner;
+    const originalDeveloperLogin = authService.loginDeveloper;
+    const originalListRoles = developerService.listRoles;
+    const originalGetUsers = userService.getAll;
+
+    authService.authenticate = async (token) => {
+        const role =
+            token === 'devloper-token'
+                ? 'Devloper'
+                : token === 'owner-token'
+                  ? 'owner'
+                  : 'cashier';
+        return { id: 1, email: `${role}@example.com`, role };
     };
+    authService.loginOwner = async () => ({
+        token: 'owner-token',
+        user: { id: 1, name: 'Owner', email: 'owner@example.com', role: 'owner' }
+    });
+    authService.loginDeveloper = async () => ({
+        token: 'devloper-token',
+        user: { id: 2, name: 'Devloper', email: 'devloper@example.com', role: 'Devloper' }
+    });
+    developerService.listRoles = async () => [{ id: 1, name: 'cashier', description: null }];
+    userService.getAll = async (role) => [{ id: 1, role }];
 
-    const repository = {
-        findByEmail: async () => user,
-        createCashier: async ({
-            name,
-            email
-        }: {
-            name: string;
-            email: string;
-            password: string;
-        }) => ({
-            id: 2,
-            name,
-            email,
-            role: 'cashier'
-        }),
-        findById: async () => ({
-            id: user.id,
-            name: user.name,
-            email: user.email,
-            role: user.role.name
-        })
-    };
-    const tokenService: JwtService = {
-        generateToken: () => 'test-token',
-        verifyToken: () => user.id
-    };
+    const server = app.listen(0, '127.0.0.1');
+    await once(server, 'listening');
 
-    return new AuthService(repository, tokenService);
-};
+    try {
+        const address = server.address();
+        assert.ok(address && typeof address !== 'string');
+        const baseUrl = `http://127.0.0.1:${address.port}`;
 
-test('owner login accepts an owner and returns an authentication token', async () => {
-    const authService = await createAuthService('owner');
-    const result = await authService.loginOwner(credentials);
+        const developerLogin = await fetch(`${baseUrl}/api/auth/devloper/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: 'devloper@example.com', password: 'secure-password' })
+        });
+        assert.equal(developerLogin.status, 200);
+        assert.equal((await developerLogin.json()).data.role, 'Devloper');
 
-    assert.equal(result.token, 'test-token');
-    assert.equal(result.user.role, 'owner');
-});
+        const removedSignup = await fetch(`${baseUrl}/api/auth/register`, { method: 'POST' });
+        assert.equal(removedSignup.status, 404);
+        const removedOwnerSignup = await fetch(`${baseUrl}/api/auth/owner/register`, {
+            method: 'POST'
+        });
+        assert.equal(removedOwnerSignup.status, 404);
 
-test('owner login rejects cashier credentials without issuing a token', async () => {
-    const authService = await createAuthService('cashier');
+        const ownerDeveloperApi = await fetch(`${baseUrl}/api/developer/roles`, {
+            headers: { Authorization: 'Bearer owner-token' }
+        });
+        assert.equal(ownerDeveloperApi.status, 403);
 
-    await assert.rejects(
-        authService.loginOwner(credentials),
-        (error: unknown) => error instanceof HttpError && error.statusCode === 401
-    );
-});
+        const cashierDeveloperApi = await fetch(`${baseUrl}/api/developer/roles`, {
+            headers: { Authorization: 'Bearer cashier-token' }
+        });
+        assert.equal(cashierDeveloperApi.status, 403);
 
-test('shared login continues to accept cashier accounts', async () => {
-    const authService = await createAuthService('cashier');
-    const result = await authService.login(credentials);
+        const developerApi = await fetch(`${baseUrl}/api/developer/roles`, {
+            headers: { Authorization: 'Bearer devloper-token' }
+        });
+        assert.equal(developerApi.status, 200);
 
-    assert.equal(result.user.role, 'cashier');
+        const createDeveloperRole = await fetch(`${baseUrl}/api/developer/roles`, {
+            method: 'POST',
+            headers: {
+                Authorization: 'Bearer devloper-token',
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ name: 'Devloper' })
+        });
+        assert.equal(createDeveloperRole.status, 409);
+
+        const ownerTransactions = await fetch(`${baseUrl}/api/transactions`, {
+            headers: { Authorization: 'Bearer owner-token' }
+        });
+        assert.equal(ownerTransactions.status, 403);
+
+        const ownerUsers = await fetch(`${baseUrl}/api/users`, {
+            headers: { Authorization: 'Bearer owner-token' }
+        });
+        assert.equal(ownerUsers.status, 200);
+
+        const cashierUsers = await fetch(`${baseUrl}/api/users`, {
+            headers: { Authorization: 'Bearer cashier-token' }
+        });
+        assert.equal(cashierUsers.status, 403);
+
+        const attemptCreateDeveloper = await fetch(`${baseUrl}/api/users`, {
+            method: 'POST',
+            headers: {
+                Authorization: 'Bearer devloper-token',
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                name: 'New Devloper',
+                email: 'new-devloper@example.com',
+                password: 'secure-password',
+                role: 'devloper'
+            })
+        });
+        assert.equal(attemptCreateDeveloper.status, 400);
+    } finally {
+        authService.authenticate = originalAuthenticate;
+        authService.loginOwner = originalOwnerLogin;
+        authService.loginDeveloper = originalDeveloperLogin;
+        developerService.listRoles = originalListRoles;
+        userService.getAll = originalGetUsers;
+        await new Promise<void>((resolve, reject) => {
+            server.close((error) => (error ? reject(error) : resolve()));
+        });
+    }
 });

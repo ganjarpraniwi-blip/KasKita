@@ -5,7 +5,6 @@ import '../../controllers/auth_controller.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_textfield.dart';
 import '../dashboard/dashboard_screen.dart';
-import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -18,7 +17,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  bool _ownerLogin = false;
+  String _loginRole = 'cashier';
 
   @override
   void dispose() {
@@ -42,7 +41,7 @@ class _LoginScreenState extends State<LoginScreen> {
             SnackBar(content: Text(errorMessage), backgroundColor: Colors.red),
           );
         },
-        ownerOnly: _ownerLogin,
+        role: _loginRole,
       );
 
       if (success && mounted) {
@@ -95,14 +94,18 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 40),
                   Center(
-                    child: SegmentedButton<bool>(
+                    child: SegmentedButton<String>(
                       segments: const [
-                        ButtonSegment(value: false, label: Text('Kasir')),
-                        ButtonSegment(value: true, label: Text('Owner')),
+                        ButtonSegment(value: 'cashier', label: Text('Kasir')),
+                        ButtonSegment(value: 'owner', label: Text('Owner')),
+                        ButtonSegment(
+                          value: 'devloper',
+                          label: Text('Devloper'),
+                        ),
                       ],
-                      selected: {_ownerLogin},
+                      selected: {_loginRole},
                       onSelectionChanged: (selection) =>
-                          setState(() => _ownerLogin = selection.first),
+                          setState(() => _loginRole = selection.first),
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -136,44 +139,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     text: 'Login',
                     isLoading: authController.isLoading,
                     onPressed: _handleLogin,
-                  ),
-                  const SizedBox(height: 16),
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      const Text('Belum punya akun? '),
-                      GestureDetector(
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const RegisterScreen(),
-                            ),
-                          );
-                        },
-                        child: const Text(
-                          'Daftar di sini',
-                          style: TextStyle(
-                            color: Colors.blue,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Center(
-                    child: TextButton(
-                      onPressed: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              const RegisterScreen(isOwnerRegistration: true),
-                        ),
-                      ),
-                      child: const Text('Daftarkan owner pertama'),
-                    ),
                   ),
                 ],
               ),

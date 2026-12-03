@@ -79,8 +79,12 @@ class _CategoryListScreenState extends State<CategoryListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isOwner =
-        context.watch<AuthController>().currentUser?.role == 'owner';
+    final role = context
+        .watch<AuthController>()
+        .currentUser
+        ?.role
+        ?.toLowerCase();
+    final canManageCategories = role == 'owner' || role == 'devloper';
     return Scaffold(
       appBar: AppBar(
         title: const Text('Daftar Kategori'),
@@ -133,7 +137,7 @@ class _CategoryListScreenState extends State<CategoryListScreen> {
                     style: TextStyle(fontSize: 16, color: Colors.grey),
                   ),
                   const SizedBox(height: 16),
-                  if (isOwner)
+                  if (canManageCategories)
                     ElevatedButton.icon(
                       onPressed: () {
                         Navigator.push(
@@ -190,7 +194,7 @@ class _CategoryListScreenState extends State<CategoryListScreen> {
                         fontSize: 12,
                       ),
                     ),
-                    trailing: isOwner
+                    trailing: canManageCategories
                         ? Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -231,7 +235,7 @@ class _CategoryListScreenState extends State<CategoryListScreen> {
           );
         },
       ),
-      floatingActionButton: isOwner
+      floatingActionButton: canManageCategories
           ? FloatingActionButton(
               backgroundColor: Colors.blue,
               foregroundColor: Colors.white,

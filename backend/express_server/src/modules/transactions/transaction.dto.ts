@@ -6,6 +6,7 @@ export interface TransactionInput {
     amount: string;
     description: string | null;
     transactionDate?: Date;
+    userId?: number;
 }
 
 const parsePositiveId = (value: unknown, label: string): number => {
@@ -19,8 +20,8 @@ const parsePositiveId = (value: unknown, label: string): number => {
 
 const parseAmount = (value: unknown): string => {
     const amount = typeof value === 'number' ? String(value) : value;
-    if (typeof amount !== 'string' || !/^\d{1,13}(?:\.\d{1,2})?$/.test(amount)) {
-        throw new HttpError(400, 'Nominal harus positif dan maksimal memiliki dua angka desimal.');
+    if (typeof amount !== 'string' || !/^\d{1,10}$/.test(amount)) {
+        throw new HttpError(400, 'Nominal harus berupa bilangan bulat maksimal 10 digit.');
     }
 
     if (!Number.isFinite(Number(amount)) || Number(amount) <= 0) {
@@ -53,12 +54,22 @@ const parseTransactionDate = (value: unknown): Date | undefined => {
     return date;
 };
 
-export const parseTransactionInput = (body: unknown): TransactionInput => {
+export const parseTransactionInput = (
+    body: unknown,
+    allowUserSelection = false
+): TransactionInput => {
     const input = requireObject(body);
+    if ('user_id' in input && !allowUserSelection) {
+        throw new HttpError(400, 'user_id hanya dapat ditentukan oleh devloper.');
+    }
+
     return {
         categoryId: parsePositiveId(input.category_id, 'Kategori'),
         amount: parseAmount(input.amount),
         description: parseDescription(input.description),
-        transactionDate: parseTransactionDate(input.transaction_date)
+        transactionDate: parseTransactionDate(input.transaction_date),
+        ...(allowUserSelection && 'user_id' in input
+            ? { userId: parsePositiveId(input.user_id, 'Pengguna') }
+            : {})
     };
 };
