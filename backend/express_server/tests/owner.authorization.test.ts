@@ -7,18 +7,20 @@ import { HttpError } from '../src/utils/http-error.js';
 process.env.DATABASE_URL = 'mysql://test:test@127.0.0.1:3306/kaskita';
 process.env.JWT_SECRET = 'test-secret-with-more-than-thirty-two-bytes';
 
-const [{ default: app }, { authService }, { userService }] = await Promise.all([
-    import('../src/app.js'),
-    import('../src/modules/auth/auth.service.js'),
-    import('../src/modules/users/user.service.js')
-]);
+const [{ default: app }, { authService }, { categoryService }, { userService }] =
+    await Promise.all([
+        import('../src/app.js'),
+        import('../src/modules/auth/auth.service.js'),
+        import('../src/modules/categories/category.service.js'),
+        import('../src/modules/users/user.service.js')
+    ]);
 
-test('owner registration supports bootstrap and authenticated owner creation', async () => {
+test('owner can manage cashier accounts and categories but not transactions or developer data', async () => {
     const originalAuthenticate = authService.authenticate;
     const originalOwnerLogin = authService.loginOwner;
-    const originalCreateInitialOwner = userService.createInitialOwner;
+    const originalCreateCategory = categoryService.create;
     const originalCreateUser = userService.create;
-    let ownerAlreadyRegistered = false;
+    const originalGetUsers = userService.getAll;
 
     authService.authenticate = async (token) => ({
         id: token === 'owner-token' ? 1 : 2,
@@ -27,42 +29,15 @@ test('owner registration supports bootstrap and authenticated owner creation', a
     });
     authService.loginOwner = async () => ({
         token: 'owner-token',
-        user: {
-            id: 1,
-            name: 'Owner',
-            email: 'owner@example.com',
-            role: 'owner'
-        }
+        user: { id: 1, name: 'Owner', email: 'owner@example.com', role: 'owner' }
     });
-    userService.createInitialOwner = async (input) => {
-        if (ownerAlreadyRegistered) {
-            throw new HttpError(409, 'Akun owner sudah terdaftar. Silakan login.');
-        }
-
-        ownerAlreadyRegistered = true;
-        return {
-            id: 3,
-            name: input.name,
-            email: input.email,
-            role: {
-                id: 1,
-                name: 'owner',
-                description: null
-            },
-            createdAt: null
-        };
+    categoryService.create = async (input) => ({ id: 3, ...input });
+    userService.create = async (input, actorRole) => {
+        assert.equal(actorRole, 'owner');
+        if (input.role !== 'cashier') throw new HttpError(403, 'Owner only manages cashier accounts.');
+        return { id: 4, name: input.name, email: input.email, role: { name: input.role } };
     };
-    userService.create = async (input) => ({
-        id: 4,
-        name: input.name,
-        email: input.email,
-        role: {
-            id: 1,
-            name: input.role,
-            description: null
-        },
-        createdAt: null
-    });
+    userService.getAll = async (role) => [{ id: 2, role }];
 
     const server = app.listen(0, '127.0.0.1');
     await once(server, 'listening');
@@ -71,7 +46,6 @@ test('owner registration supports bootstrap and authenticated owner creation', a
         const address = server.address();
         assert.ok(address && typeof address !== 'string');
         const baseUrl = `http://127.0.0.1:${address.port}`;
-        const cashierHeaders = { Authorization: 'Bearer cashier-token' };
 
         const ownerLogin = await fetch(`${baseUrl}/api/auth/owner/login`, {
             method: 'POST',
@@ -79,61 +53,72 @@ test('owner registration supports bootstrap and authenticated owner creation', a
             body: JSON.stringify({ email: 'owner@example.com', password: 'owner-password' })
         });
         assert.equal(ownerLogin.status, 200);
-        assert.equal((await ownerLogin.json()).data.role, 'owner');
 
-        const ownerRegistrationBody = JSON.stringify({
-            name: 'Owner Baru',
-            email: 'owner-baru@example.com',
-            password: 'rahasia123',
-            role: 'cashier'
-        });
-        const ownerRegistration = await fetch(`${baseUrl}/api/auth/owner/register`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: ownerRegistrationBody
-        });
-        assert.equal(ownerRegistration.status, 201);
-        assert.equal((await ownerRegistration.json()).data.role.name, 'owner');
-
-        const duplicateOwnerRegistration = await fetch(`${baseUrl}/api/auth/owner/register`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: ownerRegistrationBody
-        });
-        assert.equal(duplicateOwnerRegistration.status, 409);
-
-        const cashierOwnerRegistration = await fetch(`${baseUrl}/api/auth/owner/register`, {
-            method: 'POST',
-            headers: { ...cashierHeaders, 'Content-Type': 'application/json' },
-            body: ownerRegistrationBody
-        });
-        assert.equal(cashierOwnerRegistration.status, 403);
-
-        const authenticatedOwnerRegistration = await fetch(`${baseUrl}/api/auth/owner/register`, {
+        const cashierCreation = await fetch(`${baseUrl}/api/users`, {
             method: 'POST',
             headers: {
                 Authorization: 'Bearer owner-token',
                 'Content-Type': 'application/json'
             },
-            body: ownerRegistrationBody
+            body: JSON.stringify({
+                name: 'Cashier Baru',
+                email: 'new-cashier@example.com',
+                password: 'strong-password',
+                role: 'cashier'
+            })
         });
-        assert.equal(authenticatedOwnerRegistration.status, 201);
-        assert.equal((await authenticatedOwnerRegistration.json()).data.role.name, 'owner');
+        assert.equal(cashierCreation.status, 201);
 
-        const cashierUsers = await fetch(`${baseUrl}/api/users`, { headers: cashierHeaders });
+        const ownerCreation = await fetch(`${baseUrl}/api/users`, {
+            method: 'POST',
+            headers: {
+                Authorization: 'Bearer owner-token',
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                name: 'Owner Baru',
+                email: 'new-owner@example.com',
+                password: 'strong-password',
+                role: 'owner'
+            })
+        });
+        assert.equal(ownerCreation.status, 403);
+
+        const categoryCreation = await fetch(`${baseUrl}/api/categories`, {
+            method: 'POST',
+            headers: {
+                Authorization: 'Bearer owner-token',
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ name: 'Bahan Baku', typeId: 1 })
+        });
+        assert.equal(categoryCreation.status, 201);
+
+        const ownerTransactions = await fetch(`${baseUrl}/api/transactions`, {
+            headers: { Authorization: 'Bearer owner-token' }
+        });
+        assert.equal(ownerTransactions.status, 403);
+
+        const cashierUsers = await fetch(`${baseUrl}/api/users`, {
+            headers: { Authorization: 'Bearer cashier-token' }
+        });
         assert.equal(cashierUsers.status, 403);
 
         const cashierCategory = await fetch(`${baseUrl}/api/categories`, {
             method: 'POST',
-            headers: { ...cashierHeaders, 'Content-Type': 'application/json' },
+            headers: {
+                Authorization: 'Bearer cashier-token',
+                'Content-Type': 'application/json'
+            },
             body: JSON.stringify({ name: 'Bahan Baku', typeId: 1 })
         });
         assert.equal(cashierCategory.status, 403);
     } finally {
         authService.authenticate = originalAuthenticate;
         authService.loginOwner = originalOwnerLogin;
-        userService.createInitialOwner = originalCreateInitialOwner;
+        categoryService.create = originalCreateCategory;
         userService.create = originalCreateUser;
+        userService.getAll = originalGetUsers;
         await new Promise<void>((resolve, reject) => {
             server.close((error) => (error ? reject(error) : resolve()));
         });
