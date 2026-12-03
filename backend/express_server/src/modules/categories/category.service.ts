@@ -8,6 +8,10 @@ export class CategoryService {
         return this.categoryRepository.findAll();
     }
 
+    getById(id: number) {
+        return this.categoryRepository.findById(id);
+    }
+
     getTypes() {
         return this.categoryRepository.findTypes();
     }
