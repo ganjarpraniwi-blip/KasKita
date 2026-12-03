@@ -20,7 +20,6 @@ class _CategoryFormScreenState extends State<CategoryFormScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
 
-  String _selectedType = 'expense';
   int? _selectedTypeId;
 
   @override
@@ -29,10 +28,10 @@ class _CategoryFormScreenState extends State<CategoryFormScreen> {
     // Jika dalam mode edit, isi form dengan data yang sudah ada
     if (widget.category != null) {
       _nameController.text = widget.category!.name;
-      _selectedType = widget
-          .category!
-          .type; // Pastikan model kategori memiliki properti 'type'
-      _selectedTypeId = widget.category!.typeId;
+      if (widget.category!.type == 'income' ||
+          widget.category!.type == 'expense') {
+        _selectedTypeId = widget.category!.typeId;
+      }
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
@@ -105,13 +104,21 @@ class _CategoryFormScreenState extends State<CategoryFormScreen> {
   Widget build(BuildContext context) {
     final categoryController = Provider.of<CategoryController>(context);
     final isEdit = widget.category != null;
-    final typeIds = <String, int>{
-      for (final type in categoryController.types) type.name: type.id,
+    final typesById = <int, CategoryTypeModel>{
+      for (final type in categoryController.types)
+        if (type.name == 'income' || type.name == 'expense') type.id: type,
     };
-    if (isEdit && !typeIds.containsKey(_selectedType)) {
-      typeIds[_selectedType] = widget.category!.typeId;
+    if (!isEdit && _selectedTypeId == null && typesById.isNotEmpty) {
+      _selectedTypeId = typesById.values
+          .firstWhere(
+            (type) => type.name == 'expense',
+            orElse: () => typesById.values.first,
+          )
+          .id;
     }
-    _selectedTypeId ??= typeIds[_selectedType];
+    final selectedTypeId = typesById.containsKey(_selectedTypeId)
+        ? _selectedTypeId
+        : null;
 
     return Scaffold(
       appBar: AppBar(
@@ -154,8 +161,8 @@ class _CategoryFormScreenState extends State<CategoryFormScreen> {
                 ),
                 const SizedBox(height: 16),
                 // Pilihan Tipe Kategori (Pemasukan / Pengeluaran)
-                DropdownButtonFormField<String>(
-                  initialValue: _selectedType,
+                DropdownButtonFormField<int>(
+                  initialValue: selectedTypeId,
                   decoration: InputDecoration(
                     labelText: 'Jenis Kategori',
                     prefixIcon: const Icon(Icons.swap_vert, color: Colors.blue),
@@ -163,32 +170,31 @@ class _CategoryFormScreenState extends State<CategoryFormScreen> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                   ),
-                  items: typeIds.keys.map((type) {
-                    return DropdownMenuItem(
-                      value: type,
+                  items: typesById.values.map((type) {
+                    return DropdownMenuItem<int>(
+                      value: type.id,
                       child: Text(
-                        type == 'income'
-                            ? 'Pemasukan'
-                            : type == 'expense'
-                            ? 'Pengeluaran'
-                            : type,
+                        type.name == 'income'
+                            ? 'Pemasukan (Income)'
+                            : 'Pengeluaran (Expense)',
                       ),
                     );
                   }).toList(),
                   onChanged: (value) {
                     if (value != null) {
                       setState(() {
-                        _selectedType = value;
-                        _selectedTypeId = typeIds[value];
+                        _selectedTypeId = value;
                       });
                     }
                   },
+                  validator: (value) =>
+                      value == null ? 'Pilih jenis kategori.' : null,
                 ),
-                if (typeIds.isEmpty) ...[
+                if (typesById.isEmpty) ...[
                   const SizedBox(height: 8),
-                  const Text(
-                    'Jenis transaksi belum tersedia dari backend. '
-                    'Tambahkan jenis transaksi terlebih dahulu.',
+                  Text(
+                    categoryController.error ??
+                        'Jenis transaksi belum tersedia dari backend.',
                     style: TextStyle(color: Colors.red),
                   ),
                 ],
