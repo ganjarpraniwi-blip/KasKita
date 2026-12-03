@@ -35,7 +35,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     super.initState();
     final transaction = widget.transaction;
     if (transaction != null) {
-      _amountController.text = transaction.amount.toString();
+      _amountController.text = transaction.amount.toStringAsFixed(0);
       _descriptionController.text = transaction.description ?? '';
       _selectedCategoryId = transaction.categoryId;
       _selectedType = transaction.categoryType ?? 'expense';
@@ -103,7 +103,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     }
 
     final controller = context.read<TransactionController>();
-    final amount = double.parse(_amountController.text.trim());
+    final amount = int.parse(_amountController.text.trim());
     void onFinished(String message, bool succeeded) {
       if (!succeeded && mounted) _showSnackBar(message, Colors.red);
     }
@@ -223,13 +223,11 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                   controller: _amountController,
                   label: 'Nominal (Rp)',
                   icon: Icons.attach_money,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
+                  keyboardType: TextInputType.number,
                   validator: (value) {
-                    final amount = double.tryParse(value?.trim() ?? '');
-                    if (amount == null || amount <= 0) {
-                      return 'Masukkan nominal lebih dari 0';
+                    final amount = int.tryParse(value?.trim() ?? '');
+                    if (amount == null || amount <= 0 || amount > 9999999999) {
+                      return 'Masukkan nominal bulat antara 1 dan 9999999999';
                     }
                     return null;
                   },
