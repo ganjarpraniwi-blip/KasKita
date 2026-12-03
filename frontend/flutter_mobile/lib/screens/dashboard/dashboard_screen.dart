@@ -20,17 +20,29 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
+  bool _isLoadingSession = true;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      Provider.of<AuthController>(context, listen: false).checkLoginStatus();
-      // Muat data transaksi atau ringkasan saat dashboard dibuka
-      Provider.of<TransactionController>(
+      _loadDashboard();
+    });
+  }
+
+  Future<void> _loadDashboard() async {
+    final authController = Provider.of<AuthController>(context, listen: false);
+    await authController.checkLoginStatus();
+    if (!mounted) return;
+
+    if (authController.currentUser?.role?.toLowerCase() != 'owner') {
+      await Provider.of<TransactionController>(
         context,
         listen: false,
       ).fetchTransactions();
-    });
+    }
+
+    if (mounted) setState(() => _isLoadingSession = false);
   }
 
   void _handleLogout() async {
@@ -47,6 +59,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final user = context.watch<AuthController>().currentUser;
+    final role = user?.role?.toLowerCase();
+    final isOwner = role == 'owner';
+    final canManageCategories = isOwner || role == 'devloper';
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('KasKita Dashboard'),
@@ -55,7 +72,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.category),
-            tooltip: 'Kelola Kategori',
+            tooltip: canManageCategories ? 'Kelola Kategori' : 'Lihat Kategori',
             onPressed: () {
               Navigator.push(
                 context,
@@ -80,7 +97,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
         ],
       ),
-      body: Consumer<TransactionController>(
+      body: _isLoadingSession
+          ? const Center(child: CircularProgressIndicator())
+          : isOwner
+          ? _buildOwnerHome(user?.name)
+          : Consumer<TransactionController>(
         builder: (context, transactionController, child) {
           if (transactionController.isLoading &&
               transactionController.transactions.isEmpty) {
@@ -189,7 +210,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
           );
         },
       ),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: isOwner || _isLoadingSession
+          ? null
+          : FloatingActionButton(
         backgroundColor: Colors.blue,
         foregroundColor: Colors.white,
         onPressed: () {
@@ -201,6 +224,31 @@ class _DashboardScreenState extends State<DashboardScreen> {
           );
         },
         child: const Icon(Icons.add),
+      ),
+    );
+  }
+
+  Widget _buildOwnerHome(String? ownerName) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.storefront_outlined, size: 72, color: Colors.blue),
+            const SizedBox(height: 16),
+            Text(
+              'Selamat datang${ownerName == null ? '' : ', $ownerName'}',
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Kelola kategori dan akun kasir melalui menu di bagian atas.',
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
       ),
     );
   }
