@@ -14,7 +14,7 @@ model User {
   password     String        @db.VarChar(255)
   roleId       Int           @map("role_id")
   createdAt    DateTime?     @map("created_at") @db.Timestamp(0)
-  role         Role          @relation(fields: [roleId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  role         Role          @relation(fields: [roleId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "users_ibfk_1")
   transactions Transaction[]
 
   @@map("users")
@@ -43,8 +43,8 @@ model Permission {
 model RolePermission {
   roleId       Int        @map("role_id")
   permissionId Int        @map("permission_id")
-  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade, onUpdate: Cascade)
-  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "role_permissions_ibfk_1")
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "role_permissions_ibfk_2")
 
   @@id([roleId, permissionId])
   @@map("role_permissions")
@@ -64,7 +64,7 @@ model Category {
   name            String          @db.VarChar(255)
   typeId          Int             @map("type_id")
   createdAt       DateTime?       @map("created_at") @db.Timestamp(0)
-  transactionType TransactionType @relation(fields: [typeId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  transactionType TransactionType @relation(fields: [typeId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "categories_ibfk_1")
   transactions    Transaction[]
 
   @@unique([typeId, name], map: "categories_index_0")
@@ -75,16 +75,16 @@ model Transaction {
   id              Int       @id @default(autoincrement())
   userId          Int       @map("user_id")
   categoryId      Int       @map("category_id")
-  amount          Decimal   @db.Decimal(10, 2)
+  amount          Decimal   @db.Decimal(10, 0)
   description     String?   @db.Text
-  transactionDate DateTime  @db.Timestamp(0)
+  transactionDate DateTime  @map("transaction_date") @db.Timestamp(0)
   createdAt       DateTime? @map("created_at") @db.Timestamp(0)
-  user            User      @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  category        Category  @relation(fields: [categoryId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  user            User      @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "transactions_ibfk_1")
+  category        Category  @relation(fields: [categoryId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "transactions_ibfk_2")
   receipts        Receipt[]
 
-  @@index([userId], map: "transactions_user_id_fkey")
-  @@index([categoryId], map: "transactions_category_id_fkey")
+  @@index([userId], map: "transactions_ibfk_1")
+  @@index([categoryId], map: "transactions_ibfk_2")
   @@map("transactions")
 }
 
@@ -93,7 +93,7 @@ model Receipt {
   transactionId Int         @unique @map("transaction_id")
   fileUrl       String      @map("file_url") @db.VarChar(255)
   createdAt     DateTime?   @map("created_at") @db.Timestamp(0)
-  transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "receipts_ibfk_1")
 
   @@map("receipts")
 }
