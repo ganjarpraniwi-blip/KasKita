@@ -4,7 +4,10 @@ import '../models/category_model.dart';
 import '../services/category_service.dart';
 
 class CategoryController extends ChangeNotifier {
-  final CategoryService _categoryService = CategoryService();
+  CategoryController({CategoryService? categoryService})
+    : _categoryService = categoryService ?? CategoryService();
+
+  final CategoryService _categoryService;
 
   List<CategoryModel> _categories = [];
   List<CategoryTypeModel> _types = [];
