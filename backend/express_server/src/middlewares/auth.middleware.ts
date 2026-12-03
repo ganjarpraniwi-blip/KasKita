@@ -17,12 +17,3 @@ export const authenticate: RequestHandler = async (req, _res, next) => {
         next(error);
     }
 };
-
-export const authenticateIfProvided: RequestHandler = async (req, res, next) => {
-    if (!req.headers.authorization) {
-        next();
-        return;
-    }
-
-    await authenticate(req, res, next);
-};
