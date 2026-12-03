@@ -26,7 +26,8 @@ export interface TransactionActor {
 
 export const transactionAccessFilter = (
     actor: TransactionActor
-): Prisma.TransactionWhereInput => (actor.role === 'owner' ? {} : { userId: actor.id });
+): Prisma.TransactionWhereInput =>
+    actor.role.toLowerCase() === 'devloper' ? {} : { userId: actor.id };
 
 export class TransactionRepository {
     constructor(private readonly receiptRepository = new ReceiptRepository()) {}
@@ -129,6 +130,7 @@ export class TransactionRepository {
                 throw new HttpError(404, 'Transaksi tidak ditemukan.');
             }
 
+            await client.receipt.deleteMany({ where: { transactionId: id } });
             await client.transaction.delete({ where: { id } });
             return transaction;
         });
