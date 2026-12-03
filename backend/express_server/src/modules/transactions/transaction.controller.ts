@@ -61,9 +61,10 @@ export const getTransactionById: RequestHandler = async (req, res) => {
 };
 
 export const createTransaction: RequestHandler = async (req, res) => {
+    const actor = requireActor(req);
     const transaction = await transactionService.create(
-        requireActor(req),
-        parseTransactionInput(req.body),
+        actor,
+        parseTransactionInput(req.body, actor.role.toLowerCase() === 'devloper'),
         req.file?.buffer
     );
     sendSuccess(res, 201, 'Transaksi berhasil dicatat.', serializeTransaction(transaction));
