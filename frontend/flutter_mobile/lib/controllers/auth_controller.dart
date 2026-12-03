@@ -30,14 +30,14 @@ class AuthController extends ChangeNotifier {
     String email,
     String password,
     Function(String) onError, {
-    bool ownerOnly = false,
+    required String role,
   }) async {
     _isLoading = true;
     notifyListeners();
 
     late final Map<String, dynamic> result;
     try {
-      result = await _authService.login(email, password, ownerOnly: ownerOnly);
+      result = await _authService.login(email, password, role: role);
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -56,52 +56,6 @@ class AuthController extends ChangeNotifier {
     }
     onError(result['message']?.toString() ?? 'Login gagal.');
     return false;
-  }
-
-  Future<bool> register(
-    String name,
-    String email,
-    String password,
-    Function(String, bool) onFinished,
-  ) async {
-    _isLoading = true;
-    notifyListeners();
-
-    late final Map<String, dynamic> result;
-    try {
-      result = await _authService.register(name, email, password);
-    } finally {
-      _isLoading = false;
-      notifyListeners();
-    }
-
-    onFinished(
-      result['message']?.toString() ?? 'Registrasi gagal.',
-      result['success'] == true,
-    );
-    return result['success'] == true;
-  }
-
-  Future<bool> registerOwner(
-    String name,
-    String email,
-    String password,
-    Function(String, bool) onFinished,
-  ) async {
-    _isLoading = true;
-    notifyListeners();
-    late final Map<String, dynamic> result;
-    try {
-      result = await _authService.registerOwner(name, email, password);
-    } finally {
-      _isLoading = false;
-      notifyListeners();
-    }
-    onFinished(
-      result['message']?.toString() ?? 'Pendaftaran owner gagal.',
-      result['success'] == true,
-    );
-    return result['success'] == true;
   }
 
   Future<void> logout() async {
