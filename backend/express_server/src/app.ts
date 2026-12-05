@@ -23,7 +23,7 @@ app.use(
                 return;
             }
 
-            callback(new HttpError(403, 'Origin tidak diizinkan.'));
+            callback(new HttpError(403, 'This origin is not allowed.'));
         }
     })
 );
@@ -44,7 +44,7 @@ app.use('/api/transactions', transactionRoutes);
 app.use('/api/users', userRoutes);
 
 app.use((_req, res) => {
-    res.status(404).json({ success: false, message: 'Endpoint tidak ditemukan.' });
+    res.status(404).json({ success: false, message: 'Endpoint not found.' });
 });
 
 app.use(errorHandler);

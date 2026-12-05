@@ -10,7 +10,7 @@ test('login rejects passwords exceeding bcrypt byte limit', () => {
                 email: 'cashier@example.com',
                 password: 'a'.repeat(73)
             }),
-        /maksimal 72 byte/
+        /no more than 72 bytes/
     );
 });
 

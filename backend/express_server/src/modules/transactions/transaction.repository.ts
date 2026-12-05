@@ -91,7 +91,7 @@ export class TransactionRepository {
             });
 
             if (!existing) {
-                throw new HttpError(404, 'Transaksi tidak ditemukan.');
+                throw new HttpError(404, 'Transaction not found.');
             }
 
             await client.transaction.update({
@@ -127,7 +127,7 @@ export class TransactionRepository {
             });
 
             if (!transaction) {
-                throw new HttpError(404, 'Transaksi tidak ditemukan.');
+                throw new HttpError(404, 'Transaction not found.');
             }
 
             await client.receipt.deleteMany({ where: { transactionId: id } });

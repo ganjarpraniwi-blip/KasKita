@@ -11,7 +11,7 @@ const loginLimiter = rateLimit({
     legacyHeaders: false,
     message: {
         success: false,
-        message: 'Terlalu banyak percobaan autentikasi. Coba lagi beberapa saat.'
+        message: 'Too many sign-in attempts. Please try again later.'
     }
 });
 

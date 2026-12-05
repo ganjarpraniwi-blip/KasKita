@@ -29,7 +29,7 @@ export interface ReceiptUpdate {
 const parseDescription = (value: unknown): string | null => {
     if (value === undefined || value === null || value === '') return null;
     if (typeof value !== 'string' || value.length > 10_000) {
-        throw new HttpError(400, 'Deskripsi maksimal 10000 karakter.');
+        throw new HttpError(400, 'Description must be at most 10,000 characters.');
     }
 
     return value.trim() || null;
@@ -37,17 +37,17 @@ const parseDescription = (value: unknown): string | null => {
 
 const parseFileUrl = (value: unknown): string => {
     if (typeof value !== 'string' || value.length > 255) {
-        throw new HttpError(400, 'URL receipt wajib diisi dan maksimal 255 karakter.');
+        throw new HttpError(400, 'Receipt URL is required and must be at most 255 characters.');
     }
 
     let url: URL;
     try {
         url = new URL(value);
     } catch {
-        throw new HttpError(400, 'URL receipt tidak valid.');
+        throw new HttpError(400, 'Invalid receipt URL.');
     }
     if (url.protocol !== 'https:' && url.protocol !== 'http:') {
-        throw new HttpError(400, 'URL receipt tidak valid.');
+        throw new HttpError(400, 'Invalid receipt URL.');
     }
 
     return value.trim();
@@ -67,7 +67,7 @@ export const parseNamedRecordUpdate = (body: unknown): NamedRecordUpdate => {
     if ('name' in input) update.name = parseName(input.name);
     if ('description' in input) update.description = parseDescription(input.description);
     if (Object.keys(update).length === 0) {
-        throw new HttpError(400, 'Setidaknya satu field harus diperbarui.');
+        throw new HttpError(400, 'At least one field must be updated.');
     }
 
     return update;
@@ -95,7 +95,7 @@ export const parseReceiptUpdate = (body: unknown): ReceiptUpdate => {
     if ('transactionId' in input) update.transactionId = parseId(input.transactionId);
     if ('fileUrl' in input) update.fileUrl = parseFileUrl(input.fileUrl);
     if (Object.keys(update).length === 0) {
-        throw new HttpError(400, 'Setidaknya satu field harus diperbarui.');
+        throw new HttpError(400, 'At least one field must be updated.');
     }
 
     return update;

@@ -11,6 +11,6 @@ test('developer transaction access includes all users', () => {
     assert.deepEqual(transactionAccessFilter({ id: 1, role: 'Devloper' }), {});
 });
 
-test('owner transaction access stays restricted to their own user ID', () => {
+test('owner transaction access uses the same per-user scope as cashier access', () => {
     assert.deepEqual(transactionAccessFilter({ id: 1, role: 'owner' }), { userId: 1 });
 });

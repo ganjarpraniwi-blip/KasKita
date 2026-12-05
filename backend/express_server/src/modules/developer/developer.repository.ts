@@ -12,7 +12,7 @@ const reservedDeveloperRole = 'devloper';
 
 const rejectDeveloperRoleMutation = (name: string): void => {
     if (name.toLowerCase() === reservedDeveloperRole) {
-        throw new HttpError(409, 'Role devloper hanya dapat dibuat dan dikelola langsung di database.');
+        throw new HttpError(409, 'The developer role can only be created and managed directly in the database.');
     }
 };
 
@@ -32,7 +32,7 @@ export class DeveloperRepository {
 
     async updateRole(id: number, data: NamedRecordUpdate) {
         const existing = await prisma.role.findUnique({ where: { id } });
-        if (!existing) throw new HttpError(404, 'Role tidak ditemukan.');
+        if (!existing) throw new HttpError(404, 'Role not found.');
         rejectDeveloperRoleMutation(existing.name);
         if (data.name) rejectDeveloperRoleMutation(data.name);
         return prisma.role.update({ where: { id }, data });
@@ -40,7 +40,7 @@ export class DeveloperRepository {
 
     async deleteRole(id: number) {
         const existing = await prisma.role.findUnique({ where: { id } });
-        if (!existing) throw new HttpError(404, 'Role tidak ditemukan.');
+        if (!existing) throw new HttpError(404, 'Role not found.');
         rejectDeveloperRoleMutation(existing.name);
         return prisma.role.delete({ where: { id } });
     }

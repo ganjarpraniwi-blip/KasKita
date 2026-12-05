@@ -42,11 +42,11 @@ export class AuthService {
     private async loginWithRole(input: LoginInput, requiredRole: string) {
         const user = await this.authRepository.findByEmail(input.email);
         if (!user || !(await bcrypt.compare(input.password, user.password))) {
-            throw new HttpError(401, 'Email atau password salah.');
+            throw new HttpError(401, 'Incorrect email or password.');
         }
 
         if (user.role.name.toLowerCase() !== requiredRole) {
-            throw new HttpError(401, 'Email atau password salah.');
+            throw new HttpError(401, 'Incorrect email or password.');
         }
 
         const token = this.tokenService.generateToken(user.id);
@@ -66,7 +66,7 @@ export class AuthService {
         const userId = this.tokenService.verifyToken(token);
         const user = await this.authRepository.findById(userId);
         if (!user) {
-            throw new HttpError(401, 'Akun tidak lagi tersedia.');
+            throw new HttpError(401, 'This account is no longer available.');
         }
 
         return {

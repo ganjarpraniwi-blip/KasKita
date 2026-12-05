@@ -5,11 +5,12 @@ import test from 'node:test';
 process.env.DATABASE_URL = 'mysql://test:test@127.0.0.1:3306/kaskita';
 process.env.JWT_SECRET = 'test-secret-with-more-than-thirty-two-bytes';
 
-const [{ default: app }, { authService }, { developerService }, { userService }] =
+const [{ default: app }, { authService }, { developerService }, { transactionService }, { userService }] =
     await Promise.all([
         import('../src/app.js'),
         import('../src/modules/auth/auth.service.js'),
         import('../src/modules/developer/developer.service.js'),
+        import('../src/modules/transactions/transaction.service.js'),
         import('../src/modules/users/user.service.js')
     ]);
 
@@ -19,6 +20,7 @@ test('developer has a dedicated login and exclusive developer CRUD routes', asyn
     const originalDeveloperLogin = authService.loginDeveloper;
     const originalListRoles = developerService.listRoles;
     const originalGetUsers = userService.getAll;
+    const originalGetTransactions = transactionService.getAll;
 
     authService.authenticate = async (token) => {
         const role =
@@ -39,6 +41,7 @@ test('developer has a dedicated login and exclusive developer CRUD routes', asyn
     });
     developerService.listRoles = async () => [{ id: 1, name: 'cashier', description: null }];
     userService.getAll = async (role) => [{ id: 1, role }];
+    transactionService.getAll = async () => [];
 
     const server = app.listen(0, '127.0.0.1');
     await once(server, 'listening');
@@ -91,7 +94,7 @@ test('developer has a dedicated login and exclusive developer CRUD routes', asyn
         const ownerTransactions = await fetch(`${baseUrl}/api/transactions`, {
             headers: { Authorization: 'Bearer owner-token' }
         });
-        assert.equal(ownerTransactions.status, 403);
+        assert.equal(ownerTransactions.status, 200);
 
         const ownerUsers = await fetch(`${baseUrl}/api/users`, {
             headers: { Authorization: 'Bearer owner-token' }
@@ -123,6 +126,7 @@ test('developer has a dedicated login and exclusive developer CRUD routes', asyn
         authService.loginDeveloper = originalDeveloperLogin;
         developerService.listRoles = originalListRoles;
         userService.getAll = originalGetUsers;
+        transactionService.getAll = originalGetTransactions;
         await new Promise<void>((resolve, reject) => {
             server.close((error) => (error ? reject(error) : resolve()));
         });

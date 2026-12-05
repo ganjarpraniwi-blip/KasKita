@@ -13,20 +13,20 @@ import {
 import { developerService } from './developer.service.js';
 
 export const getRoles: RequestHandler = async (_req, res) => {
-    sendSuccess(res, 200, 'Berhasil mengambil data role.', await developerService.listRoles());
+    sendSuccess(res, 200, 'Roles retrieved successfully.', await developerService.listRoles());
 };
 
 export const getRole: RequestHandler = async (req, res) => {
     const role = await developerService.findRole(parsePathId(req.params.id));
-    if (!role) throw new HttpError(404, 'Role tidak ditemukan.');
-    sendSuccess(res, 200, 'Berhasil mengambil data role.', role);
+    if (!role) throw new HttpError(404, 'Role not found.');
+    sendSuccess(res, 200, 'Role retrieved successfully.', role);
 };
 
 export const createRole: RequestHandler = async (req, res) => {
     sendSuccess(
         res,
         201,
-        'Role berhasil dibuat.',
+        'Role created successfully.',
         await developerService.createRole(parseNamedRecord(req.body))
     );
 };
@@ -35,36 +35,36 @@ export const updateRole: RequestHandler = async (req, res) => {
     sendSuccess(
         res,
         200,
-        'Role berhasil diperbarui.',
+        'Role updated successfully.',
         await developerService.updateRole(parsePathId(req.params.id), parseNamedRecordUpdate(req.body))
     );
 };
 
 export const deleteRole: RequestHandler = async (req, res) => {
     await developerService.deleteRole(parsePathId(req.params.id));
-    sendSuccess(res, 200, 'Role berhasil dihapus.', null);
+    sendSuccess(res, 200, 'Role deleted successfully.', null);
 };
 
 export const getPermissions: RequestHandler = async (_req, res) => {
     sendSuccess(
         res,
         200,
-        'Berhasil mengambil data permission.',
+        'Permissions retrieved successfully.',
         await developerService.listPermissions()
     );
 };
 
 export const getPermission: RequestHandler = async (req, res) => {
     const permission = await developerService.findPermission(parsePathId(req.params.id));
-    if (!permission) throw new HttpError(404, 'Permission tidak ditemukan.');
-    sendSuccess(res, 200, 'Berhasil mengambil data permission.', permission);
+    if (!permission) throw new HttpError(404, 'Permission not found.');
+    sendSuccess(res, 200, 'Permission retrieved successfully.', permission);
 };
 
 export const createPermission: RequestHandler = async (req, res) => {
     sendSuccess(
         res,
         201,
-        'Permission berhasil dibuat.',
+        'Permission created successfully.',
         await developerService.createPermission(parseNamedRecord(req.body))
     );
 };
@@ -73,7 +73,7 @@ export const updatePermission: RequestHandler = async (req, res) => {
     sendSuccess(
         res,
         200,
-        'Permission berhasil diperbarui.',
+        'Permission updated successfully.',
         await developerService.updatePermission(
             parsePathId(req.params.id),
             parseNamedRecordUpdate(req.body)
@@ -83,14 +83,14 @@ export const updatePermission: RequestHandler = async (req, res) => {
 
 export const deletePermission: RequestHandler = async (req, res) => {
     await developerService.deletePermission(parsePathId(req.params.id));
-    sendSuccess(res, 200, 'Permission berhasil dihapus.', null);
+    sendSuccess(res, 200, 'Permission deleted successfully.', null);
 };
 
 export const getRolePermissions: RequestHandler = async (_req, res) => {
     sendSuccess(
         res,
         200,
-        'Berhasil mengambil relasi role dan permission.',
+        'Role permissions retrieved successfully.',
         await developerService.listRolePermissions()
     );
 };
@@ -100,15 +100,15 @@ export const getRolePermission: RequestHandler = async (req, res) => {
         parsePathId(req.params.roleId),
         parsePathId(req.params.permissionId)
     );
-    if (!relation) throw new HttpError(404, 'Relasi role dan permission tidak ditemukan.');
-    sendSuccess(res, 200, 'Berhasil mengambil relasi role dan permission.', relation);
+    if (!relation) throw new HttpError(404, 'Role permission not found.');
+    sendSuccess(res, 200, 'Role permission retrieved successfully.', relation);
 };
 
 export const createRolePermission: RequestHandler = async (req, res) => {
     sendSuccess(
         res,
         201,
-        'Relasi role dan permission berhasil dibuat.',
+        'Role permission created successfully.',
         await developerService.createRolePermission(parseRolePermission(req.body))
     );
 };
@@ -117,7 +117,7 @@ export const updateRolePermission: RequestHandler = async (req, res) => {
     sendSuccess(
         res,
         200,
-        'Relasi role dan permission berhasil diperbarui.',
+        'Role permission updated successfully.',
         await developerService.updateRolePermission(
             parsePathId(req.params.roleId),
             parsePathId(req.params.permissionId),
@@ -131,29 +131,29 @@ export const deleteRolePermission: RequestHandler = async (req, res) => {
         parsePathId(req.params.roleId),
         parsePathId(req.params.permissionId)
     );
-    sendSuccess(res, 200, 'Relasi role dan permission berhasil dihapus.', null);
+    sendSuccess(res, 200, 'Role permission deleted successfully.', null);
 };
 
 export const getTransactionTypes: RequestHandler = async (_req, res) => {
     sendSuccess(
         res,
         200,
-        'Berhasil mengambil jenis transaksi.',
+        'Transaction types retrieved successfully.',
         await developerService.listTransactionTypes()
     );
 };
 
 export const getTransactionType: RequestHandler = async (req, res) => {
     const type = await developerService.findTransactionType(parsePathId(req.params.id));
-    if (!type) throw new HttpError(404, 'Jenis transaksi tidak ditemukan.');
-    sendSuccess(res, 200, 'Berhasil mengambil jenis transaksi.', type);
+    if (!type) throw new HttpError(404, 'Transaction type not found.');
+    sendSuccess(res, 200, 'Transaction type retrieved successfully.', type);
 };
 
 export const createTransactionType: RequestHandler = async (req, res) => {
     sendSuccess(
         res,
         201,
-        'Jenis transaksi berhasil dibuat.',
+        'Transaction type created successfully.',
         await developerService.createTransactionType(parseNamedRecord(req.body))
     );
 };
@@ -162,7 +162,7 @@ export const updateTransactionType: RequestHandler = async (req, res) => {
     sendSuccess(
         res,
         200,
-        'Jenis transaksi berhasil diperbarui.',
+        'Transaction type updated successfully.',
         await developerService.updateTransactionType(
             parsePathId(req.params.id),
             parseNamedRecordUpdate(req.body)
@@ -172,24 +172,24 @@ export const updateTransactionType: RequestHandler = async (req, res) => {
 
 export const deleteTransactionType: RequestHandler = async (req, res) => {
     await developerService.deleteTransactionType(parsePathId(req.params.id));
-    sendSuccess(res, 200, 'Jenis transaksi berhasil dihapus.', null);
+    sendSuccess(res, 200, 'Transaction type deleted successfully.', null);
 };
 
 export const getReceipts: RequestHandler = async (_req, res) => {
-    sendSuccess(res, 200, 'Berhasil mengambil data receipt.', await developerService.listReceipts());
+    sendSuccess(res, 200, 'Receipts retrieved successfully.', await developerService.listReceipts());
 };
 
 export const getReceipt: RequestHandler = async (req, res) => {
     const receipt = await developerService.findReceipt(parsePathId(req.params.id));
-    if (!receipt) throw new HttpError(404, 'Receipt tidak ditemukan.');
-    sendSuccess(res, 200, 'Berhasil mengambil data receipt.', receipt);
+    if (!receipt) throw new HttpError(404, 'Receipt not found.');
+    sendSuccess(res, 200, 'Receipt retrieved successfully.', receipt);
 };
 
 export const createReceipt: RequestHandler = async (req, res) => {
     sendSuccess(
         res,
         201,
-        'Receipt berhasil dibuat.',
+        'Receipt created successfully.',
         await developerService.createReceipt(parseReceipt(req.body))
     );
 };
@@ -202,12 +202,12 @@ export const updateReceipt: RequestHandler = async (req, res) => {
     sendSuccess(
         res,
         200,
-        'Receipt berhasil diperbarui.',
+        'Receipt updated successfully.',
         { receipt: result.receipt, cleanup_warning: result.cleanupWarning }
     );
 };
 
 export const deleteReceipt: RequestHandler = async (req, res) => {
     const result = await developerService.deleteReceipt(parsePathId(req.params.id));
-    sendSuccess(res, 200, 'Receipt berhasil dihapus.', { cleanup_warning: result.cleanupWarning });
+    sendSuccess(res, 200, 'Receipt deleted successfully.', { cleanup_warning: result.cleanupWarning });
 };

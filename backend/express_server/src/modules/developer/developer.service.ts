@@ -106,7 +106,7 @@ export class DeveloperService {
 
     async updateReceipt(id: number, data: ReceiptUpdate) {
         const existing = await this.repository.findReceipt(id);
-        if (!existing) throw new HttpError(404, 'Receipt tidak ditemukan.');
+        if (!existing) throw new HttpError(404, 'Receipt not found.');
         const receipt = await this.repository.updateReceipt(id, data);
         const cleanupWarning =
             data.fileUrl && data.fileUrl !== existing.fileUrl

@@ -8,7 +8,7 @@ export interface LoginInput {
 
 export const parseEmail = (value: unknown): string => {
     if (typeof value !== 'string') {
-        throw new HttpError(400, 'Email wajib diisi.');
+        throw new HttpError(400, 'Email is required.');
     }
 
     const email = value.trim().toLowerCase();
@@ -16,7 +16,7 @@ export const parseEmail = (value: unknown): string => {
         email.length > 254 ||
         !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
     ) {
-        throw new HttpError(400, 'Format email tidak valid.');
+        throw new HttpError(400, 'Invalid email format.');
     }
 
     return email;
@@ -31,8 +31,8 @@ export const parsePassword = (value: unknown, minimumLength = 1): string => {
         throw new HttpError(
             400,
             minimumLength > 1
-                ? 'Password minimal 8 karakter dan maksimal 72 byte.'
-                : 'Password wajib diisi dan maksimal 72 byte.'
+                ? 'Password must be at least 8 characters and no more than 72 bytes.'
+                : 'Password is required and must be no more than 72 bytes.'
         );
     }
 

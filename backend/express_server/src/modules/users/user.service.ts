@@ -18,7 +18,7 @@ export class UserService {
 
     async create(input: CreateUserInput, actorRole: string) {
         if (actorRole.toLowerCase() === 'owner' && input.role !== 'cashier') {
-            throw new HttpError(403, 'Owner hanya dapat membuat akun cashier.');
+            throw new HttpError(403, 'Owners can only create cashier accounts.');
         }
 
         const password = await bcrypt.hash(input.password, 12);

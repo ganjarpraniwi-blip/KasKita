@@ -54,7 +54,7 @@ export class TransactionService {
     ) {
         const existing = await this.transactionRepository.findById(id, actor);
         if (!existing) {
-            throw new HttpError(404, 'Transaksi tidak ditemukan.');
+            throw new HttpError(404, 'Transaction not found.');
         }
 
         let uploaded: UploadedReceiptResult | undefined;
