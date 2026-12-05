@@ -19,24 +19,19 @@ const publicUserSelect = {
 } satisfies Prisma.UserSelect;
 
 export class UserRepository {
-    findAll(actorRole: string) {
+    findAll() {
         return prisma.user.findMany({
-            where:
-                actorRole.toLowerCase() === 'devloper'
-                    ? undefined
-                    : { role: { name: 'cashier' } },
+            where: { role: { name: 'cashier' } },
             select: publicUserSelect,
             orderBy: { id: 'asc' }
         });
     }
 
-    findById(id: number, actorRole: string) {
+    findById(id: number) {
         return prisma.user.findUnique({
             where: {
                 id,
-                ...(actorRole.toLowerCase() === 'devloper'
-                    ? {}
-                    : { role: { name: 'cashier' } })
+                role: { name: 'cashier' }
             },
             select: publicUserSelect
         });
@@ -91,9 +86,6 @@ export class UserRepository {
                 throw new HttpError(404, 'User not found.');
             }
 
-            if (existing.role.name.toLowerCase() === 'devloper') {
-                throw new HttpError(403, 'Developer accounts can only be managed directly in the database.');
-            }
             if (
                 actorRole.toLowerCase() === 'owner' &&
                 (existing.role.name.toLowerCase() !== 'cashier' ||
@@ -133,9 +125,6 @@ export class UserRepository {
                 throw new HttpError(404, 'User not found.');
             }
 
-            if (existing.role.name.toLowerCase() === 'devloper') {
-                throw new HttpError(403, 'Developer accounts can only be managed directly in the database.');
-            }
             if (
                 actorRole.toLowerCase() === 'owner' &&
                 existing.role.name.toLowerCase() !== 'cashier'

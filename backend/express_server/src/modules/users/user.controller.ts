@@ -15,7 +15,7 @@ export const getUsers: RequestHandler = async (req, res) => {
         res,
         200,
         'Users retrieved successfully.',
-        await userService.getAll(req.user.role)
+        await userService.getAll()
     );
 };
 
@@ -24,7 +24,7 @@ export const getUser: RequestHandler = async (req, res) => {
         throw new HttpError(401, 'User is not authenticated.');
     }
 
-    const user = await userService.getById(parseId(req.params.id), req.user.role);
+    const user = await userService.getById(parseId(req.params.id));
     if (!user) {
         throw new HttpError(404, 'User not found.');
     }

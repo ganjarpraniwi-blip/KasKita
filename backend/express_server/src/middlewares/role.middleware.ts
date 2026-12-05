@@ -18,5 +18,3 @@ export const requireRole = (...roles: string[]): RequestHandler => (req, _res, n
 };
 
 export const requireOwner = requireRole('owner');
-export const requireOwnerOrDeveloper = requireRole('owner', 'devloper');
-export const requireCashierOrDeveloper = requireRole('cashier', 'devloper');

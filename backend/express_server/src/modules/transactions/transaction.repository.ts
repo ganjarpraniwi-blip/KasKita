@@ -21,13 +21,11 @@ const transactionInclude = {
 
 export interface TransactionActor {
     id: number;
-    role: string;
 }
 
 export const transactionAccessFilter = (
     actor: TransactionActor
-): Prisma.TransactionWhereInput =>
-    actor.role.toLowerCase() === 'devloper' ? {} : { userId: actor.id };
+): Prisma.TransactionWhereInput => ({ userId: actor.id });
 
 export class TransactionRepository {
     constructor(private readonly receiptRepository = new ReceiptRepository()) {}

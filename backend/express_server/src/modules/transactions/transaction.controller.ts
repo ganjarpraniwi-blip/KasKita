@@ -64,7 +64,7 @@ export const createTransaction: RequestHandler = async (req, res) => {
     const actor = requireActor(req);
     const transaction = await transactionService.create(
         actor,
-        parseTransactionInput(req.body, actor.role.toLowerCase() === 'devloper'),
+        parseTransactionInput(req.body),
         req.file?.buffer
     );
     sendSuccess(res, 201, 'Transaction created successfully.', serializeTransaction(transaction));

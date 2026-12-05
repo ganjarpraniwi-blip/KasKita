@@ -28,14 +28,10 @@ test('transaction amount rejects decimals, negative, zero, and overflow', () => 
     }
 });
 
-test('only developer transaction input can select a target user', () => {
-    assert.deepEqual(
-        parseTransactionInput({ category_id: 1, amount: 25, user_id: 4 }, true).userId,
-        4
-    );
+test('transaction user is always assigned by the authenticated account', () => {
     assert.throws(
         () => parseTransactionInput({ category_id: 1, amount: 25, user_id: 4 }),
-        /Only a developer can specify user_id/
+        /assigned automatically/
     );
 });
 

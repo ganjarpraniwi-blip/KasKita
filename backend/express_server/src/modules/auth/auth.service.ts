@@ -35,10 +35,6 @@ export class AuthService {
         return this.loginWithRole(input, 'owner');
     }
 
-    async loginDeveloper(input: LoginInput) {
-        return this.loginWithRole(input, 'devloper');
-    }
-
     private async loginWithRole(input: LoginInput, requiredRole: string) {
         const user = await this.authRepository.findByEmail(input.email);
         if (!user || !(await bcrypt.compare(input.password, user.password))) {

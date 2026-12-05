@@ -13,7 +13,7 @@ import {
 
 const router = Router();
 
-router.use(authenticate, requireRole('cashier', 'owner', 'devloper'));
+router.use(authenticate, requireRole('cashier', 'owner'));
 router.get('/', getTransactions);
 router.get('/:id', getTransactionById);
 router.post('/', uploadReceipt, verifyReceiptSignature, createTransaction);

@@ -6,7 +6,6 @@ export interface TransactionInput {
     amount: string;
     description: string | null;
     transactionDate?: Date;
-    userId?: number;
 }
 
 const parsePositiveId = (value: unknown, label: string): number => {
@@ -54,22 +53,16 @@ const parseTransactionDate = (value: unknown): Date | undefined => {
     return date;
 };
 
-export const parseTransactionInput = (
-    body: unknown,
-    allowUserSelection = false
-): TransactionInput => {
+export const parseTransactionInput = (body: unknown): TransactionInput => {
     const input = requireObject(body);
-    if ('user_id' in input && !allowUserSelection) {
-        throw new HttpError(400, 'Only a developer can specify user_id.');
+    if ('user_id' in input) {
+        throw new HttpError(400, 'The transaction user is assigned automatically.');
     }
 
     return {
         categoryId: parsePositiveId(input.category_id, 'Category'),
         amount: parseAmount(input.amount),
         description: parseDescription(input.description),
-        transactionDate: parseTransactionDate(input.transaction_date),
-        ...(allowUserSelection && 'user_id' in input
-            ? { userId: parsePositiveId(input.user_id, 'User') }
-            : {})
+        transactionDate: parseTransactionDate(input.transaction_date)
     };
 };

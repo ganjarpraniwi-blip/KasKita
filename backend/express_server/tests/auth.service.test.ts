@@ -18,7 +18,7 @@ const credentials = {
     password: 'correct-password'
 };
 
-const createAuthService = async (roleName: 'owner' | 'cashier' | 'Devloper') => {
+const createAuthService = async (roleName: 'owner' | 'cashier') => {
     const user: Prisma.UserGetPayload<{ include: { role: true } }> = {
         id: 1,
         name: 'Test User',
@@ -73,21 +73,4 @@ test('shared login accepts cashier accounts', async () => {
     const result = await authService.login(credentials);
 
     assert.equal(result.user.role, 'cashier');
-});
-
-test('developer login accepts the database-only Devloper role', async () => {
-    const authService = await createAuthService('Devloper');
-    const result = await authService.loginDeveloper(credentials);
-
-    assert.equal(result.user.role, 'Devloper');
-    assert.equal(result.token, 'test-token');
-});
-
-test('developer login rejects accounts with other roles', async () => {
-    const authService = await createAuthService('cashier');
-
-    await assert.rejects(
-        authService.loginDeveloper(credentials),
-        (error: unknown) => error instanceof HttpError && error.statusCode === 401
-    );
 });
