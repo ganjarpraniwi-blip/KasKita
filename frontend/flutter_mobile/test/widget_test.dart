@@ -27,7 +27,9 @@ void main() {
 
     expect(find.text('KasKita'), findsOneWidget);
     expect(find.text('Login'), findsOneWidget);
-    expect(find.text('Devloper'), findsOneWidget);
+    expect(find.text('Owner'), findsOneWidget);
+    expect(find.text('Kasir'), findsOneWidget);
+    expect(find.text('Devloper'), findsNothing);
     expect(find.text('Daftar di sini'), findsNothing);
     final exception = tester.takeException();
     expect(exception, isNull, reason: exception?.toString());
@@ -253,12 +255,7 @@ class _FakeUserService extends UserService {
     required String role,
   }) async {
     users.add(
-      UserModel(
-        id: users.length + 1,
-        name: name,
-        email: email,
-        role: role,
-      ),
+      UserModel(id: users.length + 1, name: name, email: email, role: role),
     );
     return 'Pengguna berhasil dibuat.';
   }

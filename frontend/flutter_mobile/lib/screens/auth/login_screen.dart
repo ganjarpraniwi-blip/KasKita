@@ -98,10 +98,6 @@ class _LoginScreenState extends State<LoginScreen> {
                       segments: const [
                         ButtonSegment(value: 'cashier', label: Text('Kasir')),
                         ButtonSegment(value: 'owner', label: Text('Owner')),
-                        ButtonSegment(
-                          value: 'devloper',
-                          label: Text('Devloper'),
-                        ),
                       ],
                       selected: {_loginRole},
                       onSelectionChanged: (selection) =>
