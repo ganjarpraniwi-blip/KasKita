@@ -6,6 +6,7 @@ import 'package:flutter_mobile/controllers/auth_controller.dart';
 import 'package:flutter_mobile/screens/categories/category_form_screen.dart';
 import 'package:flutter_mobile/screens/transactions/transaction_form_screen.dart';
 import 'package:flutter_mobile/controllers/transaction_controller.dart';
+import 'package:flutter_mobile/screens/auth/register_screen.dart';
 import 'package:flutter_mobile/screens/users/users_screen.dart';
 import 'package:flutter_mobile/services/category_service.dart';
 import 'package:flutter_mobile/services/user_service.dart';
@@ -32,9 +33,27 @@ void main() {
     expect(find.text('Owner'), findsOneWidget);
     expect(find.text('Kasir'), findsOneWidget);
     expect(find.text('Devloper'), findsNothing);
-    expect(find.text('Daftar di sini'), findsNothing);
+    expect(find.text('Belum punya akun? Daftar'), findsOneWidget);
     final exception = tester.takeException();
     expect(exception, isNull, reason: exception?.toString());
+  });
+
+  testWidgets('login screen opens the cashier registration form', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MyApp(isLoggedIn: false));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Belum punya akun? Daftar'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(RegisterScreen), findsOneWidget);
+    expect(
+      find.text('Akun baru akan terdaftar sebagai kasir.'),
+      findsOneWidget,
+    );
+    expect(find.text('Konfirmasi password'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('dashboard cards fit on a narrow phone viewport', (tester) async {

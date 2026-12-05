@@ -5,6 +5,7 @@ import '../../controllers/auth_controller.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_textfield.dart';
 import '../dashboard/dashboard_screen.dart';
+import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -135,6 +136,18 @@ class _LoginScreenState extends State<LoginScreen> {
                     text: 'Login',
                     isLoading: authController.isLoading,
                     onPressed: _handleLogin,
+                  ),
+                  const SizedBox(height: 12),
+                  Center(
+                    child: TextButton(
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const RegisterScreen(),
+                        ),
+                      ),
+                      child: const Text('Belum punya akun? Daftar'),
+                    ),
                   ),
                 ],
               ),

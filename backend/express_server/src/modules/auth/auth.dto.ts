@@ -1,7 +1,13 @@
 import { HttpError } from '../../utils/http-error.js';
-import { requireObject } from '../../utils/validation.js';
+import { parseName, requireObject } from '../../utils/validation.js';
 
 export interface LoginInput {
+    email: string;
+    password: string;
+}
+
+export interface RegisterInput {
+    name: string;
     email: string;
     password: string;
 }
@@ -45,5 +51,14 @@ export const parseLogin = (body: unknown): LoginInput => {
     return {
         email: parseEmail(input.email),
         password: parsePassword(input.password)
+    };
+};
+
+export const parseRegister = (body: unknown): RegisterInput => {
+    const input = requireObject(body);
+    return {
+        name: parseName(input.name),
+        email: parseEmail(input.email),
+        password: parsePassword(input.password, 8)
     };
 };
